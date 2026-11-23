@@ -17,7 +17,7 @@ export default function HomePage() {
             <i className="fas fa-graduation-cap mr-2" aria-hidden="true"></i>
           </Link>
         </div>
-        {reporters.slice(0, 6).map(post => (
+        {reporters.slice(0, 9).map(post => (
           <PreviewPost key={articleUrl(post)} to={articleUrl(post)} title={post.title}
             meta={`${post.reporter} 기자 / ${post.date}`}
             bgImg={`./${articleDirectory(post)}/`} cohort={post.cohort} />
