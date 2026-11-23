@@ -12,7 +12,6 @@ export default function PostPage() {
   const Content = useMemo(() => directory
     ? React.lazy(() => import(`./${directory}/Content`)) : null, [directory]);
   useEffect(() => {
-    window.scrollTo(0, 0);
     if (!post) document.title = "기사를 찾을 수 없습니다 | German Magazine";
   }, [post]);
   if (!post) return <>

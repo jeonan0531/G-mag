@@ -44,7 +44,7 @@ export default function Quiz() {
       />
 
       <Container>
-        <div className="row">
+        <>
           {quiz_list.map((post, index) => (
             <PreviewPost
               key={articleUrl(post)}
@@ -55,7 +55,7 @@ export default function Quiz() {
               cohort={post.cohort}
             />
           ))}
-        </div>
+        </>
       </Container>
     </>
   );

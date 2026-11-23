@@ -22,7 +22,7 @@ export default function PostListPage() {
       />
 
       <Container>
-        <div className="row">
+        <>
           {reporters.map((post, index) => (
             <PreviewPost
               key={articleUrl(post)}
@@ -33,7 +33,7 @@ export default function PostListPage() {
               cohort={post.cohort}
             />
           ))}
-        </div>
+        </>
       </Container>
 
       {/* {PAGE.map( (page) => (

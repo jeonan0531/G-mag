@@ -11262,3 +11262,28 @@ header.masthead .post-heading .meta a {
 .custom-button:hover {
   background-color: #1ecff2; /* 호버 시 배경색 어둡게 */
 }
+
+/* Allow long titles and labels to fit narrow phones without page overflow. */
+header.masthead h1 {
+  overflow-wrap: anywhere;
+}
+.btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 575.98px) {
+  header.masthead .site-heading h1,
+  header.masthead .page-heading h1 {
+    font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+  }
+  .custom-button {
+    font-size: 1.125rem;
+    padding: 0.875rem 1rem;
+  }
+  #mainNav .navbar-brand {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

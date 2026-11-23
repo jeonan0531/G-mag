@@ -1,13 +1,9 @@
 import Container from "./Container";
 import PreviewPost from "./PreviewPost";
 import Title from "./Title";
-import React, { useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 
 export default function ExchangePage(props) {
-  const handleClick = () => {
-    window.scrollTo(0, 0);
-  };
 
   return (
     <>
@@ -34,9 +30,8 @@ export default function ExchangePage(props) {
 
       <div className="d-flex justify-content-end mb-4">
         <Link
-          class="btn btn-primary text-uppercase"
+          className="btn btn-primary text-uppercase"
           to="/postlist"
-          onClick={handleClick}
         >
           독일에 대한 다양한 정보가 궁금하다면? →
         </Link>
