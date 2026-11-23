@@ -3,6 +3,7 @@ import { act, render } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import AnalyticsTracker from "./AnalyticsTracker";
 import reporters from "../pages/reporters";
+import { articleUrl } from "../articlePaths";
 
 test("tracks initial article, navigation and back once each with correct titles in StrictMode", async () => {
   const originalEnv = process.env;
@@ -13,10 +14,10 @@ test("tracks initial article, navigation and back once each with correct titles 
     REACT_APP_GA_MEASUREMENT_ID: "G-TEST123",
     REACT_APP_GA_HOSTNAME: window.location.hostname,
   };
-  const article = reporters[0];
-  const nextArticle = reporters[1];
-  const articlePath = `/post/${encodeURIComponent(article.reporter)}/${article.id}`;
-  const nextPath = `/post/${encodeURIComponent(nextArticle.reporter)}/${nextArticle.id}`;
+  const article = reporters.find(post => !post.cohort && post.reporter === "전우빈" && post.id === 1);
+  const nextArticle = reporters.find(post => post.cohort === "4기" && post.reporter === "전우빈" && post.id === 1);
+  const articlePath = articleUrl(article);
+  const nextPath = articleUrl(nextArticle);
   const router = createMemoryRouter(
     [{ path: "*", element: <AnalyticsTracker /> }],
     { initialEntries: [articlePath] }

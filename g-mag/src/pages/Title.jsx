@@ -9,7 +9,7 @@ export default function Title(props) {
       : `url(${require(`${image}배경.png`)})`;
   return (
     // header 이렇게 지저분하게 하는것 보다 다른 방법은 없을까?
-    <header className="masthead" style={{ backgroundImage }}>
+    <header className={`masthead ${props.className || ""}`} style={{ backgroundImage }}>
       {/* {console.log(`${image}배경.png`)} */}
       <div className="container position-relative px-4 px-lg-5">
         <div className="row gx-4 gx-lg-5 justify-content-center">

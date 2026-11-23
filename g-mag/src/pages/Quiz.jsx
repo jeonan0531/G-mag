@@ -1,3 +1,4 @@
+import { articleDirectory, articleUrl } from "../articlePaths";
 import Container from "./Container.jsx";
 import PreviewPost from "./PreviewPost.jsx";
 import Title from "./Title";
@@ -32,7 +33,7 @@ export default function Quiz() {
       ];
       
     const quiz_list = reporters.filter(item =>
-        pairsToFind.some(pair => pair.reporter === item.reporter && pair.id === item.id)
+        !item.cohort && pairsToFind.some(pair => pair.reporter === item.reporter && pair.id === item.id)
     );
   return (
     <>
@@ -46,11 +47,12 @@ export default function Quiz() {
         <div className="row">
           {quiz_list.map((post, index) => (
             <PreviewPost
-              key={index}
-              to={`/post/${post.reporter}/${post.id}`}
+              key={articleUrl(post)}
+              to={articleUrl(post)}
               title={post.title}
               meta={`${post.reporter} 기자 / ${post.date}`}
-              bgImg={`./${post.reporter}/${post.id}/`}
+              bgImg={`./${articleDirectory(post)}/`}
+              cohort={post.cohort}
             />
           ))}
         </div>

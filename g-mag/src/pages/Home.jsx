@@ -1,3 +1,4 @@
+import { articleDirectory, articleUrl } from "../articlePaths";
 import { Link } from "react-router-dom";
 import PreviewPost from "./PreviewPost.jsx";
 import Title from "./Title.jsx";
@@ -29,11 +30,12 @@ export default function HomePage() {
         <div className="row">
           {/* {reporters.map((post, index) => (
             <PreviewPost
-              key={index}
-              to={`/post/${post.reporter}/${post.id}`}
+              key={articleUrl(post)}
+              to={articleUrl(post)}
               title={post.title}
               meta={post.date}
-              bgImg={`./${post.reporter}/${post.id}/`}
+              bgImg={`./${articleDirectory(post)}/`}
+              cohort={post.cohort}
             />
           ))} */}
           <div className="row mb-4">
@@ -52,11 +54,12 @@ export default function HomePage() {
 
           {reporters.slice(0, 6).map((post, index) => (
             <PreviewPost
-              key={index}
-              to={`/post/${post.reporter}/${post.id}`}
+              key={articleUrl(post)}
+              to={articleUrl(post)}
               title={post.title}
               meta={`${post.reporter} 기자 / ${post.date}`}
-              bgImg={`./${post.reporter}/${post.id}/`}
+              bgImg={`./${articleDirectory(post)}/`}
+              cohort={post.cohort}
             />
           ))}
         </div>

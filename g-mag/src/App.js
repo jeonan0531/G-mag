@@ -20,6 +20,7 @@ const router = createBrowserRouter([
       { path: "/exchange", element: <ExchangePage /> },
       { path: "/memoir", element: <MemoirPage /> },
       { path: "/post/:name/:id", element: <PostPage /> },
+      { path: "/post/:cohort/:name/:id", element: <PostPage /> },
       { path: "/post", element: <PostPage /> },
       { path: "/postlist", element: <PostListPage /> },
       { path: "/quiz", element: <Quiz /> },

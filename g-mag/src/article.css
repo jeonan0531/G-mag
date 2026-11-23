@@ -1,0 +1,26 @@
+.cohort-heading .post-heading h1 { overflow-wrap: anywhere; }
+.cohort-heading { background-position: center; }
+.article-body { --article-accent: #00677d; font-family: "Noto Sans", "Malgun Gothic", system-ui, sans-serif; font-size: 1.08rem; line-height: 1.95; color: #283238; padding-bottom: 3rem; overflow-wrap: anywhere; word-break: keep-all; }
+.article-body p { margin: 0 0 1.5rem; }
+.article-body h2 { font-size: 1.5rem; line-height: 1.5; color: var(--article-accent); margin: 3rem 0 1.25rem; }
+.article-body h3 { font-size: 1.2rem; line-height: 1.6; color: var(--article-accent); margin: 2rem 0 1rem; }
+.article-body strong { color: var(--article-accent); font-weight: 700; }
+.article-body .article-lead { font-size: 1.16rem; line-height: 1.9; }
+.article-body blockquote { border-left: 3px solid var(--article-accent); background: #f0f7f8; padding: 1.4rem 1.5rem; margin: 2rem 0; color: #334c54; font-style: normal; }
+.article-body blockquote p:last-child { margin-bottom: 0; }
+.article-body figure { margin: 2rem 0; }
+.article-body figure img { display: block; max-width: 100%; max-height: 740px; width: auto; height: auto; margin: auto; }
+.article-body figcaption, .article-body .article-caption { font-size: .875rem; line-height: 1.7; color: #56656b; margin-top: .8rem; text-align: center; }
+.article-body a { color: var(--article-accent); text-decoration: underline; }
+.article-body .article-table { overflow-x: auto; margin: 2rem 0; }
+.article-body table { width: 100%; min-width: 400px; border-collapse: collapse; font-size: 1rem; }
+.article-body th, .article-body td { padding: .85rem; border: 1px solid #cedfe2; vertical-align: top; }
+.article-body th { background: #edf5f6; color: var(--article-accent); }
+.article-body td p, .article-body th p { margin: 0; }
+.cohort-card .card-img-top { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+@media (max-width: 575px) {
+  .article-body { font-size: 1rem; line-height: 1.9; }
+  .article-body h2 { font-size: 1.3rem; }
+  .article-body blockquote { padding: 1.1rem; }
+  header.cohort-heading .post-heading h1 { font-size: 2rem; line-height: 1.4; }
+}

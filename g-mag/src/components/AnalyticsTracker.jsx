@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation, useMatch } from "react-router-dom";
+import { findArticle } from "../articlePaths";
 import { trackPageView } from "../analytics";
 import reporters from "../pages/reporters";
 
@@ -14,11 +15,10 @@ const PAGE_TITLES = {
 
 export default function AnalyticsTracker() {
   const { pathname, search } = useLocation();
-  const postMatch = useMatch("/post/:name/:id");
-  const post = postMatch && reporters.find(
-    (item) => item.reporter === postMatch.params.name &&
-      item.id === Number(postMatch.params.id)
-  );
+  const legacyMatch = useMatch("/post/:name/:id");
+  const cohortMatch = useMatch("/post/:cohort/:name/:id");
+  const postMatch = cohortMatch || legacyMatch;
+  const post = postMatch && findArticle(reporters, postMatch.params);
   const pageTitle = post
     ? `${post.title} | German Magazine`
     : PAGE_TITLES[pathname.replace(/\/+$/, "").toLowerCase() || "/"];

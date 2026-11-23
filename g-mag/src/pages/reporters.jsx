@@ -1,3 +1,10 @@
+import cohort4Reporter0 from "./4기/김범서/김범서";
+import cohort4Reporter1 from "./4기/김원희/김원희";
+import cohort4Reporter2 from "./4기/류경문/류경문";
+import cohort4Reporter3 from "./4기/이일형/이일형";
+import cohort4Reporter4 from "./4기/이지민/이지민";
+import cohort4Reporter5 from "./4기/전우빈/전우빈";
+import cohort4Reporter6 from "./4기/한석훈/한석훈";
 import 김리현 from "./김리현/김리현";
 import 김수현 from "./김수현/김수현";
 import 문하연 from "./문하연/문하연";
@@ -104,6 +111,10 @@ reporters.map((reporter) => {
   ];
   return allPosts;
 });
-let sortedPosts = allPosts.sort((a, b) => new Date(b.date) - new Date(a.date));
+const cohort4Reporters = [cohort4Reporter0, cohort4Reporter1, cohort4Reporter2, cohort4Reporter3, cohort4Reporter4, cohort4Reporter5, cohort4Reporter6];
+allPosts.push(...cohort4Reporters.flatMap(reporter => reporter.posts.map(post => ({
+  ...post, reporter: reporter.name, cohort: reporter.cohort,
+}))));
+let sortedPosts = allPosts.sort((a, b) => new Date(b.date) - new Date(a.date) || a.reporter.localeCompare(b.reporter, "ko"));
 
 export default sortedPosts;

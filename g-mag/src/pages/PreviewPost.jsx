@@ -30,11 +30,11 @@ import React from "react";
 export default function PreviewPost(props) {
   return (
     <div className="col-sm-6 col-md-4 col-lg-4 col-xl-4 mb-4 ">
-      <div className="card">
+      <div className={`card ${props.cohort ? "cohort-card" : ""}`}>
         <NavLink to={props.to}>
-          {/* <img alt="card" src={require(`${props.bgImg}`)} className="card-img-top" /> */}
+          {/* <img alt={props.title} src={require(`${props.bgImg}`)} className="card-img-top" /> */}
           <img
-            alt="card"
+            alt={props.title}
             src={(() => {
               try {
                 return require(`${props.bgImg}미리보기.png`);
