@@ -7,7 +7,7 @@ export default function MemoirPage(props) {
     <>
       <Title
         title="Rückblick"
-        subtitle="Posted by German Magazine on March 5, 2024"
+        subtitle="German Magazine · 5. März 2024"
         heading="post-heading"
         subheading="meta"
       />

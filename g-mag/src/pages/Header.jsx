@@ -11,9 +11,9 @@ export default function Header(props) {
           </button>
           <div className="collapse navbar-collapse" id="navbarResponsive">
             <ul className="navbar-nav ms-auto py-4 py-lg-0">
-              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="">Home</NavLink></li>
-              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="about">About</NavLink></li>
-              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="exchange">Austauschschüler</NavLink></li>
+              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="">Startseite</NavLink></li>
+              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="about">Über uns</NavLink></li>
+              <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="exchange">Erfahrungsberichte</NavLink></li>
               <li className="nav-item"><NavLink className="nav-link px-lg-3 py-3 py-lg-4" to="memoir">Rückblick</NavLink></li>
             </ul>
           </div>

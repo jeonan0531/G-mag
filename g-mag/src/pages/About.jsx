@@ -6,7 +6,7 @@ export default function AboutPage() {
     <>
       <Title
         title="젊은 매거진이란?"
-        subtitle="This is what I do."
+        subtitle="Wir schreiben über deutsche Sprache, Literatur und Kultur."
         heading="page-heading"
       />
       <main className="mb-4">
