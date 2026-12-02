@@ -1,7 +1,29 @@
+const OPT_OUT_KEY = "gmag-ga-opt-out";
+
 let initialized = false;
 let previousPageLocation = null;
 
-function initializeAnalytics() {
+// Opening the site once with ?ga=off excludes this browser; ?ga=on includes it again.
+function isOptedOut(pagePath) {
+  const choice = new URL(pagePath, window.location.origin).searchParams.get("ga");
+  try {
+    if (choice === "off") {
+      localStorage.setItem(OPT_OUT_KEY, "1");
+      window.alert("이 기기는 방문 집계에서 제외됩니다.");
+    } else if (choice === "on") {
+      localStorage.removeItem(OPT_OUT_KEY);
+      window.alert("이 기기를 다시 방문 집계에 포함합니다.");
+    }
+    return localStorage.getItem(OPT_OUT_KEY) !== null;
+  } catch {
+    if (choice === "off" || choice === "on") {
+      window.alert("이 브라우저에는 집계 설정을 저장할 수 없습니다.");
+    }
+    return false;
+  }
+}
+
+function initializeAnalytics(pagePath) {
   const measurementId = process.env.REACT_APP_GA_MEASUREMENT_ID;
   const hostname = process.env.REACT_APP_GA_HOSTNAME;
 
@@ -13,6 +35,8 @@ function initializeAnalytics() {
   ) {
     return null;
   }
+
+  if (isOptedOut(pagePath)) return null;
 
   if (!initialized) {
     window.dataLayer = window.dataLayer || [];
@@ -34,7 +58,7 @@ function initializeAnalytics() {
 }
 
 export function trackPageView({ pagePath, pageTitle }) {
-  const measurementId = initializeAnalytics();
+  const measurementId = initializeAnalytics(pagePath);
   if (!measurementId) return;
 
   const pageLocation = new URL(pagePath, window.location.origin).href;

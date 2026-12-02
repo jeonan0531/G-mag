@@ -12,6 +12,8 @@ beforeEach(() => {
 
 afterEach(() => {
   process.env = originalEnv;
+  localStorage.clear();
+  jest.restoreAllMocks();
   delete window.gtag;
   delete window.dataLayer;
   delete document.referrer;
@@ -79,4 +81,83 @@ test("preserves campaign parameters and updates referrers, including return visi
   expect(views[0][2].page_referrer).toBe("https://www.google.com/");
   expect(views[1][2].page_referrer).toBe(views[0][2].page_location);
   expect(views[2][2].page_referrer).toBe(views[1][2].page_location);
+});
+
+describe("per-device opt-out", () => {
+  const home = { pagePath: "/", pageTitle: "German Magazine" };
+  const visit = (pagePath) => {
+    jest.resetModules();
+    require("./analytics").trackPageView({ ...home, pagePath });
+  };
+  const tagScript = () => document.querySelector('script[src*="googletagmanager.com"]');
+
+  // jest.resetModules() clears call records of global mocks, so keep our own.
+  let alerts;
+
+  beforeEach(() => {
+    alerts = [];
+    jest.spyOn(window, "alert").mockImplementation((message) => alerts.push(message));
+  });
+
+  test("?ga=off confirms and does not load the tag or queue events", () => {
+    visit("/?ga=off");
+
+    expect(alerts).toEqual(["이 기기는 방문 집계에서 제외됩니다."]);
+    expect(window.dataLayer).toBeUndefined();
+    expect(tagScript()).toBeNull();
+  });
+
+  test("the device stays excluded on later visits without the parameter", () => {
+    visit("/?ga=off");
+    visit("/postlist?utm_source=instagram");
+
+    expect(alerts).toHaveLength(1);
+    expect(window.dataLayer).toBeUndefined();
+    expect(tagScript()).toBeNull();
+  });
+
+  test("?ga=on confirms and resumes measurement on this and later visits", () => {
+    visit("/?ga=off");
+    visit("/?ga=on");
+
+    expect(alerts).toEqual([
+      "이 기기는 방문 집계에서 제외됩니다.",
+      "이 기기를 다시 방문 집계에 포함합니다.",
+    ]);
+    expect(tagScript()).not.toBeNull();
+
+    visit("/");
+    expect(window.dataLayer.filter((command) => command[0] === "event")).toHaveLength(2);
+  });
+
+  test("reports failure and keeps measuring when the choice cannot be saved", () => {
+    jest.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    visit("/?ga=off");
+
+    expect(alerts).toEqual(["이 브라우저에는 집계 설정을 저장할 수 없습니다."]);
+    expect(tagScript()).not.toBeNull();
+  });
+
+  test("measures normally without an alert when storage cannot be read", () => {
+    jest.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+
+    visit("/");
+
+    expect(alerts).toEqual([]);
+    expect(tagScript()).not.toBeNull();
+  });
+
+  test("ignores the parameter outside the production site", () => {
+    process.env.REACT_APP_GA_HOSTNAME = "g-mag.netlify.app";
+
+    visit("/?ga=off");
+
+    expect(alerts).toEqual([]);
+    expect(localStorage).toHaveLength(0);
+  });
 });
