@@ -27,7 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 스타일
 
-`src/styles.css`는 Start Bootstrap Clean Blog 테마(메인 색 `#0085a1`)이고, 기수별 기사·카드 전용 스타일은 `src/article.css`(`.cohort-heading`, `.cohort-card`)에 있습니다. 리디자인 후보는 `docs/`에 정리되어 있으며 아직 확정되지 않았습니다.
+`src/styles.css`는 Start Bootstrap Clean Blog 테마(메인 색 `#0085a1`)이고, 기수별 기사·카드 전용 스타일은 `src/article.css`(`.cohort-heading`, `.cohort-card`)에 있습니다. 기수 없는 기사는 `Post.jsx`가 본문에 `.legacy-article`을 붙이고, `article.css`가 그 안의 사진을 본문 폭(`max-width: 100%`)으로 제한합니다. 기사 이미지는 `src={require("./파일")}`로 써야 하며, `src="./파일"` 문자열 경로는 배포 후 깨집니다. 리디자인 후보는 `docs/`에 정리되어 있으며 아직 확정되지 않았습니다.
 
 ## Google Analytics
 

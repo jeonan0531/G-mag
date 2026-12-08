@@ -74,12 +74,12 @@ export default function Content() {
       </div>
 
       <div style={{ textAlign: "center", margin: "20px" }}>
-        <div style={{ display: "flex", justifyContent: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", rowGap: "1rem" }}>
           <div style={{ marginRight: "20px", textAlign: "center" }}>
             <img
               src={require("./그림2.png")}
               alt="Tierheim 광고"
-              style={{ height: "200px", width: "auto" }}
+              style={{ maxHeight: "200px", width: "auto" }}
             />
             Tierheim 광고
           </div>
@@ -87,7 +87,7 @@ export default function Content() {
             <img
               src={require("./그림3.png")}
               alt="2020 독일 반려견 세금 기준표"
-              style={{ height: "200px", width: "auto" }}
+              style={{ maxHeight: "200px", width: "auto" }}
             />
             <br />
             2020 독일 반려견 세금 기준표 (독일 관청 홈페이지)
@@ -132,9 +132,9 @@ export default function Content() {
         마리부터는 요금이 발생함)
       </div>
       <br />
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <img src={require("./그림5.png")} alt="사진5" />
-        <img src={require("./그림6.png")} alt="사진6" />
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
+        <img src={require("./그림5.png")} alt="사진5" style={{ width: "50%" }} />
+        <img src={require("./그림6.png")} alt="사진6" style={{ width: "50%" }} />
       </div>
       <br />
       <hr />
@@ -180,9 +180,9 @@ export default function Content() {
         떨어지기도 했다.
       </div>
       <br />
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <img src={require("./그림7.png")} alt="사진7" />
-        <img src={require("./그림8.png")} alt="사진8" />
+      <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
+        <img src={require("./그림7.png")} alt="사진7" style={{ width: "50%" }} />
+        <img src={require("./그림8.png")} alt="사진8" style={{ width: "50%" }} />
       </div>
 
       <hr />

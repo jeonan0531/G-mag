@@ -12,9 +12,9 @@ export default function Content() {
 
       <p>Q0. 가벼운 자기소개 부탁드립니다!</p>
       <img
-        sizes="(max-width: 600px) 380px,
-         800px"
         src={require("./장훈 1.jpg")}
+        alt="쾰른 대성당과 라인강 야경 앞에 선 최장훈 선배"
+        style={{ width: "100%", height: "auto" }}
       />
       <br />
       <br />
@@ -76,9 +76,9 @@ export default function Content() {
         모습을 생각하시다보니 독일 여행에서 받을 수 없는 느낌도 있습니다.
       </p>
       <img
-        sizes="(max-width: 600px) 380px,
-         800px"
         src={require("./장훈 2.jpg")}
+        alt="조명 장식이 걸린 저녁 무렵의 독일 시내 거리"
+        style={{ width: "100%", height: "auto" }}
       />
       <br />
       <br />
@@ -119,9 +119,9 @@ export default function Content() {
         카르보나라를 먹어봤다는 것이 신선한 충격이었어요.
       </p>
       <img
-        sizes="(max-width: 600px) 380px,
-         800px"
         src={require("./장훈 4.jpg")}
+        alt="현지 친구와 함께 찍은 사진"
+        style={{ width: "100%", height: "auto" }}
       />
       <br />
       <br />
@@ -181,9 +181,9 @@ export default function Content() {
         메리트가 있을 것 같아요.
       </p>
       <img
-        sizes="(max-width: 600px) 380px,
-         800px"
         src={require("./장훈 3.jpg")}
+        alt="에어푸르트 대성당 야경 앞에 선 최장훈 선배"
+        style={{ width: "100%", height: "auto" }}
       />
       <br />
       <br />

@@ -24,7 +24,7 @@ export default function PostPage() {
       className={post.cohort ? "cohort-heading" : ""} />
     <main className="container px-4 px-lg-5">
       <div className="row gx-4 gx-lg-5 justify-content-center">
-        <div className="col-md-10 col-lg-8 col-xl-7">
+        <div className={`col-md-10 col-lg-8 col-xl-7${post.cohort ? "" : " legacy-article"}`}>
           <Suspense fallback={<p role="status">기사를 불러오는 중입니다…</p>}><Content /></Suspense>
         </div>
       </div>

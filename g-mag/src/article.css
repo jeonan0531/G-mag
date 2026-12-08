@@ -17,6 +17,9 @@
 .article-body th, .article-body td { padding: .85rem; border: 1px solid #cedfe2; vertical-align: top; }
 .article-body th { background: #edf5f6; color: var(--article-accent); }
 .article-body td p, .article-body th p { margin: 0; }
+/* 4기 이전 기사(Post.jsx가 .legacy-article 부여): 원본 크기 사진이 본문 칸 밖으로 넘치지 않게 */
+.legacy-article img { max-width: 100%; height: auto; }
+.legacy-article td > img { max-width: 49%; }
 .cohort-card .card-img-top { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
 @media (max-width: 575px) {
   .article-body { font-size: 1rem; line-height: 1.9; }

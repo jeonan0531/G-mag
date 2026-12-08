@@ -80,7 +80,6 @@ export default function Content() {
         국가대표 미드필더 이재성 선수입니다!
       </p>
 
-      <img src="./그림2.png" alt="사진1" class="responsive-image" />
       <img src={require("./그림2.png")} alt="사진1" class="responsive-image" />
       <p>
         이재성 선수는 K리그 전북 현대 모터스 구단에서 뛰어난 활약을 선보이며
@@ -151,7 +150,7 @@ export default function Content() {
         세 번째로 소개해드릴 선수는 Vfb 슈투트가르트 소속의 정우영 선수입니다!
       </p>
 
-      <img src="./그림3.png" alt="사진3" class="responsive-image" />
+      <img src={require("./그림3.png")} alt="사진3" class="responsive-image" />
 
       <p>
         정우영 선수는 김민재 선수 이전에 독일의 명문 클럽인 바이에른 뮌헨에
@@ -260,8 +259,8 @@ export default function Content() {
         <table>
           <tr>
             <td>
-              <img src="./그림4.png" alt="" />
-              <img src="./그림5.png" alt="" />
+              <img src={require("./그림4.png")} alt="" />
+              <img src={require("./그림5.png")} alt="" />
             </td>
           </tr>
         </table>
