@@ -47,3 +47,12 @@ test("switching tabs replaces the address entry and reports the selection", asyn
   await act(async () => { await router.navigate(-1); });
   expect(router.state.location.pathname).toBe("/");
 });
+
+test("switching tabs keeps other query parameters such as campaign tags", async () => {
+  const router = renderAt(["/postlist?utm_source=x"]);
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "생활·문화" })); });
+  expect(new URLSearchParams(router.state.location.search).get("utm_source")).toBe("x");
+  expect(new URLSearchParams(router.state.location.search).get("category")).toBe("life");
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "전체" })); });
+  expect(router.state.location.search).toBe("?utm_source=x");
+});

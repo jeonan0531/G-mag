@@ -16,7 +16,12 @@ export default function PostListPage() {
   const header = categoryHeader(category);
   // Replace instead of push: tabs are a filter, so Back leaves the list rather than stepping through tabs.
   const selectCategory = id => {
-    setSearchParams(id === ALL ? {} : { category: id }, { replace: true });
+    // Keep other parameters (utm_*, fbclid, ga) so the change stays a category-only filter change.
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (id === ALL) next.delete("category"); else next.set("category", id);
+      return next;
+    }, { replace: true });
     trackEvent("category_select", { category_id: id, page_type: "postlist" });
   };
 

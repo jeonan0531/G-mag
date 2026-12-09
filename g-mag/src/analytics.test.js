@@ -197,3 +197,17 @@ describe("trackEvent", () => {
     expect(window.dataLayer).toBeUndefined();
   });
 });
+
+test("trackEvent does not re-apply a ?ga= choice from the address bar", () => {
+  const alerts = [];
+  jest.spyOn(window, "alert").mockImplementation((message) => alerts.push(message));
+  window.history.pushState({}, "", "/?ga=off");
+  try {
+    const { trackEvent } = require("./analytics");
+    trackEvent("category_select", { category_id: "arts", page_type: "home" });
+    trackEvent("category_select", { category_id: "life", page_type: "home" });
+    expect(alerts).toEqual([]);
+  } finally {
+    window.history.pushState({}, "", "/");
+  }
+});

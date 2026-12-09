@@ -13,3 +13,15 @@ test.each(["/post", "/post/4기/박윤아/1", "/post/5기/전우빈/1", "/post/�
   expect(screen.getByRole("link").getAttribute("href")).toBe("/postlist");
   scroll.mockRestore();
 });
+
+test("tags and related reading appear only after the article body has loaded", async () => {
+  const scroll = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
+  render(<MemoryRouter initialEntries={["/post/이지혁/2"]}><Routes>
+    <Route path="/post/:name/:id" element={<PostPage />} />
+  </Routes></MemoryRouter>);
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(screen.queryByText("#축구")).toBeNull();
+  expect(await screen.findByRole("heading", { name: "이어서 읽기" })).toBeTruthy();
+  expect(screen.queryByRole("status")).toBeNull();
+  scroll.mockRestore();
+});

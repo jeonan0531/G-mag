@@ -4,8 +4,9 @@ let initialized = false;
 let previousPageLocation = null;
 
 // Opening the site once with ?ga=off excludes this browser; ?ga=on includes it again.
+// pagePath is null for custom events: they only read the stored choice and never re-apply ?ga=.
 function isOptedOut(pagePath) {
-  const choice = new URL(pagePath, window.location.origin).searchParams.get("ga");
+  const choice = pagePath === null ? null : new URL(pagePath, window.location.origin).searchParams.get("ga");
   try {
     if (choice === "off") {
       localStorage.setItem(OPT_OUT_KEY, "1");
@@ -76,7 +77,7 @@ export function trackPageView({ pagePath, pageTitle }) {
 
 // Custom events (category tabs, related-article clicks) follow the same collection rules as page views.
 export function trackEvent(name, params) {
-  const measurementId = initializeAnalytics(window.location.pathname + window.location.search);
+  const measurementId = initializeAnalytics(null);
   if (!measurementId) return;
 
   window.gtag("event", name, { send_to: measurementId, ...params });
