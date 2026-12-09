@@ -1,52 +1,42 @@
+import { useSearchParams } from "react-router-dom";
 import { articleDirectory, articleUrl } from "../articlePaths";
 import Container from "./Container.jsx";
-import Footer from "./Footer";
 import PreviewPost from "./PreviewPost.jsx";
 import Title from "./Title";
 import reporters from "./reporters.jsx";
-// const PAGE = [
-//   { name: "이주현", id: 2, title: "더 리더" },
-//   { name: "이지혁", id: 1, title: "분데스리가" },
-//   { name: "호재원", id: 2, title: "아트마켓" },
-//   { name: "박보현", id: 3, title: "독일어" },
-//   { name: "전우빈", id: 2, title: "유로 2024" },
-// ];
+import CategoryTabs from "../components/CategoryTabs";
+import { ALL, filterByCategory, isCategoryId } from "../articleMeta";
+import { categoryHeader } from "../categoryHeader";
+import { trackEvent } from "../analytics";
 
 export default function PostListPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const param = searchParams.get("category");
+  const category = isCategoryId(param) ? param : ALL;
+  const header = categoryHeader(category);
+  // Replace instead of push: tabs are a filter, so Back leaves the list rather than stepping through tabs.
+  const selectCategory = id => {
+    setSearchParams(id === ALL ? {} : { category: id }, { replace: true });
+    trackEvent("category_select", { category_id: id, page_type: "postlist" });
+  };
+
   return (
     <>
-      <Title
-        title="GermanMagazine"
-        subtitle="충남대학교 독어독문학과 웹메거진 동아리"
-        heading="site-heading"
-      />
-
+      <Title title="GermanMagazine" subtitle={header.subtitle} heading="site-heading"
+        backgroundUrl={header.backgroundUrl} className="masthead--with-tabs" />
+      <CategoryTabs selected={category} onSelect={selectCategory} />
       <Container>
-        <>
-          {reporters.map((post, index) => (
-            <PreviewPost
-              key={articleUrl(post)}
-              to={articleUrl(post)}
-              title={post.title}
-              meta={`${post.reporter} 기자 / ${post.date}`}
-              bgImg={`./${articleDirectory(post)}/`}
-              cohort={post.cohort}
-            />
-          ))}
-        </>
+        {filterByCategory(reporters, category).map(post => (
+          <PreviewPost
+            key={articleUrl(post)}
+            to={articleUrl(post)}
+            title={post.title}
+            meta={`${post.reporter} 기자 / ${post.date}`}
+            bgImg={`./${articleDirectory(post)}/`}
+            cohort={post.cohort}
+          />
+        ))}
       </Container>
-
-      {/* {PAGE.map( (page) => (
-        <>
-        <hr className="my-4" />
-        <div className="post-preview">
-            <h2 className="post-title">{page.title}</h2>
-            <p className="post-meta">
-                Posted by {page.name}
-            </p>
-        </div>
-        </>
-    ))} */}
     </>
   );
 }
