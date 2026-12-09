@@ -32,7 +32,7 @@ Store articles under `src/pages/<reporter>/<id>/` or `src/pages/<cohort>/<report
 
 ## Testing Guidelines
 
-Use Jest and React Testing Library; colocate tests as `*.test.js` or `*.test.jsx` with descriptive behavior-based names. No coverage threshold is configured. Cover affected routing, rendering, and analytics behavior. When adding articles, update content-dependent expectations in `articlePaths.test.js`. Before submitting code changes, run tests and the production build; inspect responsive layouts and article images for visual changes.
+Use Jest and React Testing Library; colocate tests as `*.test.js` or `*.test.jsx` with descriptive behavior-based names. No coverage threshold is configured. Cover affected routing, rendering, and analytics behavior. When adding articles, update content-dependent expectations in `articlePaths.test.js`. Also add the article to `src/articleMeta.json` under its `articleDirectory` key with `{ category, tags }` (category ids `life`/`arts`/`society`/`language`, 1–5 tags without `#`); `articleMeta.test.js` fails on missing entries. Before submitting code changes, run tests and the production build; inspect responsive layouts and article images for visual changes.
 
 ## Commit & Pull Request Guidelines
 

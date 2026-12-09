@@ -24,6 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 홈(`Home.jsx`)은 정렬된 배열의 앞 9개, `/postlist`는 전체를 보여줍니다.
 - 기사 폴더의 `.docx`/`.html`은 기자가 보낸 원고 원본이며, 이를 `Content.jsx`로 옮겨 씁니다. 4기 기사는 `src/article.css`의 `.article-body` 체계(`article-lead`, `article-caption`, `figure`/`figcaption`, `.article-table`)를 사용하고, 이전 기사는 인라인 스타일로 되어 있습니다.
 - `src/articlePaths.test.js`는 현재 콘텐츠(4기 7개가 최신 7개 등)를 직접 단언합니다. 기사를 추가하면 이 테스트를 콘텐츠에 맞게 갱신해야 할 수 있습니다.
+- **분야·태그** `src/articleMeta.json`: 기사를 추가하면 `articles`에 `articleDirectory` 키(`전우빈/3`, `4기/전우빈/1`)로 `{ category, tags }`를 추가합니다. 분야 ID는 `life`/`arts`/`society`/`language`, 태그는 `#` 없이 1~5개. 누락하면 `articleMeta.test.js`가 실패합니다. 조회·필터·추천은 `src/articleMeta.js`에서만 합니다.
 
 ## 스타일
 
