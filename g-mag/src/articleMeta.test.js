@@ -1,6 +1,6 @@
 import reporters from "./pages/reporters";
 import { articleDirectory } from "./articlePaths";
-import meta, { ALL, CATEGORIES, isCategoryId, getArticleMeta, filterByCategory } from "./articleMeta";
+import meta, { ALL, CATEGORIES, isCategoryId, getArticleMeta, filterByCategory, relatedArticles } from "./articleMeta";
 
 test("every registered article has metadata and every key is a real article", () => {
   const keys = reporters.map(articleDirectory);
@@ -36,4 +36,41 @@ test("same-name reporters inside and outside a cohort stay distinct", () => {
 
 test("isCategoryId rejects anything but exact ids", () => {
   for (const v of [null, "", "LIFE", "all", "foo"]) expect(isCategoryId(v)).toBe(false);
+});
+
+const p = (reporter, id, date) => ({ reporter, id, date, title: `${reporter}${id}` });
+const fixture = (articles, series = []) => ({ categories: CATEGORIES, articles, series });
+
+test("related: excludes self, puts series first, drops zero-score, ranks rare tags higher", () => {
+  const a = p("A", 1, "2024-01-01"), b = p("A", 2, "2024-01-02"), c = p("C", 1, "2024-01-03"),
+        d = p("D", 1, "2024-01-04"), e = p("E", 1, "2024-01-05"), f = p("F", 1, "2024-01-06");
+  const data = fixture({
+    "A/1": { category: "life", tags: ["x", "rare"] }, "A/2": { category: "arts", tags: ["zzz"] },
+    "C/1": { category: "life", tags: ["x"] }, "D/1": { category: "arts", tags: ["x", "rare"] },
+    "E/1": { category: "life", tags: ["x"] }, "F/1": { category: "life", tags: ["nothing"] },
+  }, [["A/1", "A/2"]]);
+  const posts = [f, e, d, c, b, a];
+  // A2: series first even with score 0; D1: shares the rare tag; E1/C1 tie -> same category -> newer E1
+  expect(relatedArticles(a, posts, data).map(x => x.title)).toEqual(["A2", "D1", "E1"]);
+  expect(relatedArticles(f, posts, data)).toEqual([]);
+  expect(relatedArticles(a, posts, data)).toEqual(relatedArticles(a, posts, data));
+});
+
+test("related: same score prefers the current article's category before recency", () => {
+  const a = p("A", 1, "2024-01-01"), b = p("B", 1, "2024-01-09"), c = p("C", 1, "2024-01-02");
+  const data = fixture({
+    "A/1": { category: "life", tags: ["x"] }, "B/1": { category: "arts", tags: ["x"] },
+    "C/1": { category: "life", tags: ["x"] }, "Z/1": { category: "life", tags: ["y"] },
+  });
+  expect(relatedArticles(a, [b, c, a], data).map(x => x.title)).toEqual(["C1", "B1"]);
+});
+
+test("related on real data: series partner first, never self, at most 3", () => {
+  for (const post of reporters) {
+    const result = relatedArticles(post);
+    expect(result.length).toBeLessThanOrEqual(3);
+    expect(result).not.toContain(post);
+  }
+  const part1 = reporters.find(x => x.reporter === "이지혁" && x.id === 2);
+  expect(relatedArticles(part1)[0].title).toBe("분데스리가 그리고 대한민국 2");
 });
