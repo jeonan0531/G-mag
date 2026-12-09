@@ -161,3 +161,39 @@ describe("per-device opt-out", () => {
     expect(localStorage).toHaveLength(0);
   });
 });
+
+describe("trackEvent", () => {
+  const events = (name) => (window.dataLayer || []).filter((command) => command[0] === "event" && command[1] === name);
+
+  test("queues a named event with its parameters for the measurement ID", () => {
+    const { trackEvent } = require("./analytics");
+
+    trackEvent("category_select", { category_id: "arts", page_type: "home" });
+
+    expect(events("category_select").map((command) => Array.from(command))).toEqual([
+      ["event", "category_select", { send_to: "G-TEST123", category_id: "arts", page_type: "home" }],
+    ]);
+  });
+
+  test.each([
+    ["development", { NODE_ENV: "development" }],
+    ["a different hostname", { REACT_APP_GA_HOSTNAME: "another-site.netlify.app" }],
+    ["missing measurement ID", { REACT_APP_GA_MEASUREMENT_ID: "" }],
+  ])("does not queue events for %s", (_, overrides) => {
+    Object.assign(process.env, overrides);
+    const { trackEvent } = require("./analytics");
+
+    trackEvent("category_select", { category_id: "arts", page_type: "home" });
+
+    expect(window.dataLayer).toBeUndefined();
+  });
+
+  test("does not queue events on an opted-out device", () => {
+    localStorage.setItem("gmag-ga-opt-out", "1");
+    const { trackEvent } = require("./analytics");
+
+    trackEvent("related_article_click", { from_article: "a", to_article: "b", position: 1 });
+
+    expect(window.dataLayer).toBeUndefined();
+  });
+});

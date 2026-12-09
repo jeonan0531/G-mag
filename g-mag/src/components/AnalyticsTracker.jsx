@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useMatch } from "react-router-dom";
 import { findArticle } from "../articlePaths";
 import { trackPageView } from "../analytics";
+import { isPostListCategoryChange } from "../categoryLocation";
 import reporters from "../pages/reporters";
 
 const PAGE_TITLES = {
@@ -23,8 +24,12 @@ export default function AnalyticsTracker() {
     ? `${post.title} | German Magazine`
     : PAGE_TITLES[pathname.replace(/\/+$/, "").toLowerCase() || "/"];
 
+  const previousLocation = useRef(null);
+
   useEffect(() => {
-    if (!pageTitle) return;
+    const previous = previousLocation.current;
+    previousLocation.current = { pathname, search };
+    if (!pageTitle || isPostListCategoryChange(previous, { pathname, search })) return;
 
     document.title = pageTitle;
     trackPageView({ pagePath: pathname + search, pageTitle });

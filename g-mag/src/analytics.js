@@ -73,3 +73,11 @@ export function trackPageView({ pagePath, pageTitle }) {
   });
   previousPageLocation = pageLocation;
 }
+
+// Custom events (category tabs, related-article clicks) follow the same collection rules as page views.
+export function trackEvent(name, params) {
+  const measurementId = initializeAnalytics(window.location.pathname + window.location.search);
+  if (!measurementId) return;
+
+  window.gtag("event", name, { send_to: measurementId, ...params });
+}

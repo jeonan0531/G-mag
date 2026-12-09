@@ -63,3 +63,39 @@ test("tracks initial article, navigation and back once each with correct titles 
     );
   }
 });
+
+test("switching the article list category is not a new page view", async () => {
+  const originalEnv = process.env;
+  process.env = {
+    ...originalEnv,
+    NODE_ENV: "production",
+    REACT_APP_GA_MEASUREMENT_ID: "G-TEST123",
+    REACT_APP_GA_HOSTNAME: window.location.hostname,
+  };
+  // The analytics module stays initialized from the previous test, so restore the gtag queue it expects.
+  window.dataLayer = [];
+  window.gtag = function gtag() { window.dataLayer.push(arguments); };
+  const router = createMemoryRouter([{ path: "*", element: <AnalyticsTracker /> }], { initialEntries: ["/"] });
+  const views = () => window.dataLayer.filter((command) => command[0] === "event" && command[1] === "page_view");
+  let view;
+  try {
+    view = render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+    expect(views()).toHaveLength(1);
+    await act(async () => { await router.navigate("/postlist?category=life"); });
+    expect(views()).toHaveLength(2);
+    expect(views()[1][2].page_location).toBe(window.location.origin + "/postlist?category=life");
+    await act(async () => { await router.navigate("/postlist?category=arts", { replace: true }); });
+    expect(views()).toHaveLength(2);
+    await act(async () => { await router.navigate("/postlist", { replace: true }); });
+    expect(views()).toHaveLength(2);
+    await act(async () => { await router.navigate("/"); });
+    expect(views()).toHaveLength(3);
+  } finally {
+    if (view) view.unmount();
+    router.dispose();
+    process.env = originalEnv;
+    delete window.gtag;
+    delete window.dataLayer;
+    document.querySelectorAll('script[src*="googletagmanager.com"]').forEach((script) => script.remove());
+  }
+});
