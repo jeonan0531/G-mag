@@ -3,6 +3,7 @@ import React, { Suspense, useEffect, useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import reporters from "./reporters";
 import { articleDirectory, findArticle } from "../articlePaths";
+import RelatedArticles from "./RelatedArticles";
 import "../article.css";
 
 export default function PostPage() {
@@ -26,6 +27,7 @@ export default function PostPage() {
       <div className="row gx-4 gx-lg-5 justify-content-center">
         <div className={`col-md-10 col-lg-8 col-xl-7${post.cohort ? "" : " legacy-article"}`}>
           <Suspense fallback={<p role="status">기사를 불러오는 중입니다…</p>}><Content /></Suspense>
+          <RelatedArticles post={post} />
         </div>
       </div>
     </main>

@@ -31,7 +31,7 @@ export default function PreviewPost(props) {
   return (
     <div className="col-sm-6 col-md-4 col-lg-4 col-xl-4 mb-4 ">
       <div className={`card ${props.cohort ? "cohort-card" : ""}`}>
-        <NavLink to={props.to}>
+        <NavLink to={props.to} onClick={props.onClick}>
           {/* <img alt={props.title} src={require(`${props.bgImg}`)} className="card-img-top" /> */}
           <img
             alt={props.title}
