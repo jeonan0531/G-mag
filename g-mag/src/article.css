@@ -27,3 +27,22 @@
   .article-body blockquote { padding: 1.1rem; }
   header.cohort-heading .post-heading h1 { font-size: 2rem; line-height: 1.4; }
 }
+/* 홈·전체 기사 목록의 분야 탭(B안): 상단 이미지 바로 아래의 밝은 띠 */
+header.masthead.masthead--with-tabs { margin-bottom: 0; }
+.category-tabs { background: #fff; border-bottom: 1px solid #e1e7e8; margin-bottom: 3rem; }
+.category-tabs__scroll { overflow-x: auto; scrollbar-width: none; }
+.category-tabs__scroll::-webkit-scrollbar { display: none; }
+.category-tabs__list { display: flex; gap: 8px; width: max-content; margin: 0 auto; padding: 0 12px; }
+.category-tabs button { position: relative; height: 56px; padding: 0 22px; border: 0; background: none; color: #65747b; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.category-tabs button::after { content: ""; position: absolute; left: 20px; right: 20px; bottom: 0; height: 3px; background: transparent; }
+.category-tabs button:hover { color: #0085a1; background: #f6fafb; }
+.category-tabs button[aria-pressed="true"] { color: #0085a1; }
+.category-tabs button[aria-pressed="true"]::after { background: #0085a1; }
+.category-tabs button:focus-visible { outline: 2px solid #0085a1; outline-offset: -2px; }
+/* 분야를 바꿔도 상단 높이가 그대로이도록 부제 줄 높이를 고정 */
+.masthead--with-tabs .site-heading .subheading { display: block; min-height: 1.1em; }
+@media (max-width: 767px) {
+  .masthead--with-tabs .site-heading .subheading { min-height: 2.2em; }
+  .category-tabs button { padding: 0 14px; }
+  .category-tabs button::after { left: 12px; right: 12px; }
+}

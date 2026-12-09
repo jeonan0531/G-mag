@@ -3,8 +3,9 @@ export default function Title(props) {
   const { image = defaultImage } = props;
   const { heading = "post-heading" } = props;
   const { subheading = "subheading" } = props;
-  const backgroundImage =
-    image === defaultImage
+  const backgroundImage = props.backgroundUrl
+    ? `url(${props.backgroundUrl})`
+    : image === defaultImage
       ? `url(${defaultImage})`
       : `url(${require(`${image}배경.png`)})`;
   return (
