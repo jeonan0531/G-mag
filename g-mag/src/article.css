@@ -51,3 +51,5 @@ header.masthead.masthead--with-tabs { margin-bottom: 0; }
 .article-tags { display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin: 0 0 2rem; color: #7a878c; font-size: .95rem; cursor: default; }
 .article-end__heading { font-size: 1.25rem; font-weight: 700; color: #212529; margin: 0 0 1.25rem; }
 .article-end .card-title { font-size: 1rem; }
+.article-end .card-img-top { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
+.article-end .card-text { font-size: .85rem; color: #6c757d; }
