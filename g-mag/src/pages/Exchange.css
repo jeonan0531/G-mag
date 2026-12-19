@@ -1,0 +1,46 @@
+header.masthead.exchange-heading {
+  padding-block: 9rem 5rem;
+}
+
+header.masthead.exchange-heading .site-heading h1 {
+  font-size: clamp(1.45rem, 7vw, 3.6rem);
+  letter-spacing: -.035em;
+}
+
+header.masthead.exchange-heading .site-heading .subheading {
+  font-size: clamp(1rem, 3.7vw, 1.25rem);
+  line-height: 1.5;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.exchange-list .card { height: 100%; }
+.exchange-list .card a,
+.exchange-list .card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.exchange-list .card-img-top {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+.exchange-list .card-title {
+  flex: 1;
+  word-break: keep-all;
+  text-wrap: balance;
+  font-size: 1.35rem;
+  line-height: 1.45;
+}
+.exchange-list .card-text {
+  margin: .625rem 0 0;
+  font-size: .95rem;
+  color: #536369;
+  text-wrap: balance;
+  word-break: keep-all;
+}
+@media (min-width: 768px) and (max-width: 991px) {
+  .exchange-list .card-title { font-size: 1.15rem; }
+  .exchange-list .card-text { font-size: .84rem; }
+}

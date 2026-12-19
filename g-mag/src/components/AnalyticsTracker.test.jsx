@@ -51,6 +51,13 @@ test("tracks initial article, navigation and back once each with correct titles 
 
     await act(async () => { await router.navigate("/post/unknown/999"); });
     expect(getViews()).toHaveLength(4);
+
+    await act(async () => { await router.navigate("/exchange"); });
+    expect(getViews()[4][2].page_title).toBe("Erfahrungsberichte | German Magazine");
+    await act(async () => { await router.navigate("/exchange/professor-lee"); });
+    expect(getViews()[5][2].page_title).toBe("이군호 교수 정년퇴임 기념 인터뷰 | German Magazine");
+    await act(async () => { await router.navigate("/exchange/professor-lee#q8"); });
+    expect(getViews()).toHaveLength(6);
   } finally {
     if (view) view.unmount();
     router.dispose();

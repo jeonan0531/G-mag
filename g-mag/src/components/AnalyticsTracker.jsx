@@ -4,11 +4,13 @@ import { findArticle } from "../articlePaths";
 import { trackPageView } from "../analytics";
 import { isPostListCategoryChange } from "../categoryLocation";
 import reporters from "../pages/reporters";
+import { leeInterview } from "../pages/이군호/1/interview";
 
 const PAGE_TITLES = {
   "/": "German Magazine",
   "/about": "젊은 매거진이란? | German Magazine",
-  "/exchange": "교환학생 이야기 | German Magazine",
+  "/exchange": "Erfahrungsberichte | German Magazine",
+  [leeInterview.path]: `${leeInterview.title} | German Magazine`,
   "/memoir": "활동 회고 | German Magazine",
   "/postlist": "전체 기사 | German Magazine",
   "/quiz": "독문벨 준비 | German Magazine",
