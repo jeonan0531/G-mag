@@ -11,17 +11,23 @@ test("legacy and cohort articles with the same author and number remain distinct
   expect(articleDirectory(newPost)).toBe("4기/전우빈/1");
 });
 
-test("seven new articles are complete, unique and sorted for the home page", () => {
+test("the December and November releases stay distinct, newest first", () => {
   const posts = reporters.filter(post => post.cohort === "4기");
-  expect(posts.map(post => post.reporter)).toEqual(["김범서", "김원희", "류경문", "이일형", "이지민", "전우빈", "한석훈"]);
-  expect(posts.every(post => post.date === "2026-11-23" && post.id === 1)).toBe(true);
-  expect(reporters.slice(0, 7)).toEqual(posts);
+  const december = posts.filter(post => post.date === "2026-12-13");
+  const november = posts.filter(post => post.date === "2026-11-23");
+  expect(december.map(articleDirectory)).toEqual([
+    "4기/김범서/2", "4기/김원희/2", "4기/류경문/2", "4기/박윤아/1",
+    "4기/이일형/2", "4기/이지민/2", "4기/전우빈/2", "4기/한석훈/2",
+  ]);
+  expect(november.map(post => post.reporter)).toEqual(["김범서", "김원희", "류경문", "이일형", "이지민", "전우빈", "한석훈"]);
+  expect(november.every(post => post.id === 1)).toBe(true);
+  expect(reporters.slice(0, 15)).toEqual([...december, ...november]);
   expect(new Set(reporters.map(articleUrl)).size).toBe(reporters.length);
 });
 
 test("unknown or incomplete article addresses do not resolve", () => {
   for (const params of [{}, { cohort: "5기", name: "전우빈", id: "1" },
-    { cohort: "4기", name: "박윤아", id: "1" }, { name: "전우빈", id: "999" }]) {
+    { cohort: "4기", name: "박윤아", id: "999" }, { name: "전우빈", id: "999" }]) {
     expect(findArticle(reporters, params)).toBeUndefined();
   }
 });

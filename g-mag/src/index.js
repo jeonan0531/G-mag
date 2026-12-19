@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import style from "./styles.css";
+import "./styles.css";
 import scripts from "./scripts.js";
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(
@@ -24,7 +24,6 @@ root.render(
         rel="stylesheet"
         type="text/css"
       />
-      <link href={style} rel="stylesheet" />
     </head>
     <App />
   </React.StrictMode>

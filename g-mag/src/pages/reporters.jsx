@@ -5,6 +5,7 @@ import cohort4Reporter3 from "./4기/이일형/이일형";
 import cohort4Reporter4 from "./4기/이지민/이지민";
 import cohort4Reporter5 from "./4기/전우빈/전우빈";
 import cohort4Reporter6 from "./4기/한석훈/한석훈";
+import 박윤아 from "./4기/박윤아/박윤아";
 import 김리현 from "./김리현/김리현";
 import 김수현 from "./김수현/김수현";
 import 문하연 from "./문하연/문하연";
@@ -111,7 +112,7 @@ reporters.map((reporter) => {
   ];
   return allPosts;
 });
-const cohort4Reporters = [cohort4Reporter0, cohort4Reporter1, cohort4Reporter2, cohort4Reporter3, cohort4Reporter4, cohort4Reporter5, cohort4Reporter6];
+const cohort4Reporters = [cohort4Reporter0, cohort4Reporter1, cohort4Reporter2, 박윤아, cohort4Reporter3, cohort4Reporter4, cohort4Reporter5, cohort4Reporter6];
 allPosts.push(...cohort4Reporters.flatMap(reporter => reporter.posts.map(post => ({
   ...post, reporter: reporter.name, cohort: reporter.cohort,
 }))));

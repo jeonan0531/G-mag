@@ -20,9 +20,9 @@ test("categories, tags and series are valid", () => {
   for (const group of meta.series) for (const key of group) expect(keys.has(key)).toBe(true);
 });
 
-test("category counts follow appendix A with the two moves", () => {
+test("category counts include the December release", () => {
   const count = id => filterByCategory(reporters, id).length;
-  expect([count("life"), count("arts"), count("society"), count("language")]).toEqual([24, 13, 12, 7]);
+  expect([count("life"), count("arts"), count("society"), count("language")]).toEqual([26, 16, 13, 9]);
   expect(filterByCategory(reporters, ALL)).toEqual(reporters);
 });
 
@@ -70,6 +70,11 @@ test("related on real data: series partner first, never self, at most 3", () => 
     const result = relatedArticles(post);
     expect(result.length).toBeLessThanOrEqual(3);
     expect(result).not.toContain(post);
+  }
+  const education = reporters.filter(post => post.cohort === "4기" && post.reporter === "한석훈");
+  expect(education).toHaveLength(2);
+  for (const post of education) {
+    expect(relatedArticles(post)[0]).toBe(education.find(other => other !== post));
   }
   const part1 = reporters.find(x => x.reporter === "이지혁" && x.id === 2);
   expect(relatedArticles(part1)[0].title).toBe("분데스리가 그리고 대한민국 2");

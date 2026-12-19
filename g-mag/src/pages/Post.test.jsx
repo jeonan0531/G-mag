@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import PostPage from "./Post";
 
-test.each(["/post", "/post/4기/박윤아/1", "/post/5기/전우빈/1", "/post/전우빈/999"])("invalid article %s shows a recoverable message", (url) => {
+test.each(["/post", "/post/4기/박윤아/999", "/post/5기/전우빈/1", "/post/전우빈/999"])("invalid article %s shows a recoverable message", (url) => {
   const scroll = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
   render(<MemoryRouter initialEntries={[url]}><Routes>
     <Route path="/post" element={<PostPage />} />
@@ -24,4 +24,13 @@ test("tags and related reading appear only after the article body has loaded", a
   expect(await screen.findByRole("heading", { name: "이어서 읽기" })).toBeTruthy();
   expect(screen.queryByRole("status")).toBeNull();
   scroll.mockRestore();
+});
+
+test("the new reporter's first article opens with its title and tags", async () => {
+  render(<MemoryRouter initialEntries={["/post/4기/박윤아/1"]}><Routes>
+    <Route path="/post/:cohort/:name/:id" element={<PostPage />} />
+  </Routes></MemoryRouter>);
+  expect(screen.getByRole("heading", { name: "대학 서열이 없는 국가" })).toBeTruthy();
+  expect(await screen.findByText(/전에 독일인 친구를 사귄 적이 있다/)).toBeTruthy();
+  expect(screen.getByText("#독일대학")).toBeTruthy();
 });

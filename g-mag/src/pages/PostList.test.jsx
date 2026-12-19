@@ -20,7 +20,7 @@ beforeEach(() => trackEvent.mockClear());
 
 test("a category in the address filters the list and sets the header", () => {
   renderAt(["/postlist?category=society"]);
-  expect(cards()).toHaveLength(12);
+  expect(cards()).toHaveLength(13);
   expect(pressed("사회·역사")).toBe("true");
   expect(screen.getByText("독일 사회와 역사를 읽다")).toBeTruthy();
 });
@@ -28,7 +28,7 @@ test("a category in the address filters the list and sets the header", () => {
 test.each(["/postlist", "/postlist?category=", "/postlist?category=LIFE", "/postlist?category=foo"])(
   "%s shows every article under 전체", (url) => {
     renderAt([url]);
-    expect(cards()).toHaveLength(56);
+    expect(cards()).toHaveLength(64);
     expect(pressed("전체")).toBe("true");
   });
 
@@ -37,12 +37,12 @@ test("switching tabs replaces the address entry and reports the selection", asyn
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "생활·문화" })); });
   expect(router.state.location.search).toBe("?category=life");
   expect(router.state.historyAction).toBe("REPLACE");
-  expect(cards()).toHaveLength(24);
+  expect(cards()).toHaveLength(26);
   expect(trackEvent).toHaveBeenCalledWith("category_select", { category_id: "life", page_type: "postlist" });
 
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "전체" })); });
   expect(router.state.location.search).toBe("");
-  expect(cards()).toHaveLength(56);
+  expect(cards()).toHaveLength(64);
 
   await act(async () => { await router.navigate(-1); });
   expect(router.state.location.pathname).toBe("/");

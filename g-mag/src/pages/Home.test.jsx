@@ -31,11 +31,12 @@ test("choosing a category shows its latest articles, a category link and its sub
   expect(trackEvent).toHaveBeenCalledWith("category_select", { category_id: "arts", page_type: "home" });
 });
 
-test("a category with fewer than nine articles shows only those", () => {
+test("switching back to all restores the latest nine articles", () => {
   renderHome();
   fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
-  expect(cardTitles()).toHaveLength(7);
+  const language = reporters.filter(post => getArticleMeta(post).category === "language");
+  expect(cardTitles()).toEqual(language.slice(0, 9).map(post => post.title));
   fireEvent.click(within(screen.getByRole("group", { name: "기사 분야" })).getByRole("button", { name: "전체" }));
-  expect(cardTitles()).toHaveLength(9);
+  expect(cardTitles()).toEqual(reporters.slice(0, 9).map(post => post.title));
   expect(trackEvent).toHaveBeenLastCalledWith("category_select", { category_id: "all", page_type: "home" });
 });

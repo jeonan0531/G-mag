@@ -1,4 +1,5 @@
-.cohort-heading .post-heading h1 { overflow-wrap: anywhere; }
+.cohort-heading .post-heading h1,
+.cohort-card .card-title { word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; }
 .cohort-heading { background-position: center; }
 .article-body { --article-accent: #00677d; font-family: "Noto Sans", "Malgun Gothic", system-ui, sans-serif; font-size: 1.08rem; line-height: 1.95; color: #283238; padding-bottom: 3rem; overflow-wrap: anywhere; word-break: keep-all; }
 .article-body p { margin: 0 0 1.5rem; }
@@ -13,19 +14,37 @@
 .article-body figcaption, .article-body .article-caption { font-size: .875rem; line-height: 1.7; color: #56656b; margin-top: .8rem; text-align: center; }
 .article-body a { color: var(--article-accent); text-decoration: underline; }
 .article-body .article-table { overflow-x: auto; margin: 2rem 0; }
+.article-body .education-table { min-width: 38rem; }
+.article-body .education-table :is(th, td) { padding: .65rem; overflow-wrap: normal; }
 .article-body table { width: 100%; min-width: 400px; border-collapse: collapse; font-size: 1rem; }
 .article-body th, .article-body td { padding: .85rem; border: 1px solid #cedfe2; vertical-align: top; }
 .article-body th { background: #edf5f6; color: var(--article-accent); }
 .article-body td p, .article-body th p { margin: 0; }
+.article-body .article-photo-pair {
+  display: grid;
+  gap: 1.25rem;
+  margin: 2rem 0;
+}
+.article-body .article-photo-pair figure { margin: 0; min-width: 0; }
+@media (min-width: 768px) {
+  .article-body .article-photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.article-body .article-tip { margin-top: 2rem; padding: 1.5rem; background: #f0f7f8; }
+.article-body .article-tip h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
+.article-body .article-tip p { margin: 0; }
 /* 4기 이전 기사(Post.jsx가 .legacy-article 부여): 원본 크기 사진이 본문 칸 밖으로 넘치지 않게 */
 .legacy-article img { max-width: 100%; height: auto; }
 .legacy-article td > img { max-width: 49%; }
+.card.cohort-card { height: 100%; }
+.cohort-card > a, .cohort-card .card-body { display: flex; flex-direction: column; flex: 1; }
+.cohort-card .card-title { flex: 1; }
 .cohort-card .card-img-top { width: 100%; aspect-ratio: 16/10; object-fit: cover; }
 @media (max-width: 575px) {
   .article-body { font-size: 1rem; line-height: 1.9; }
   .article-body h2 { font-size: 1.3rem; }
   .article-body blockquote { padding: 1.1rem; }
   header.cohort-heading .post-heading h1 { font-size: 2rem; line-height: 1.4; }
+  header.masthead.cohort-heading .post-heading .subheading { font-size: clamp(1rem, 5vw, 1.25rem); }
 }
 /* 홈·전체 기사 목록의 분야 탭(B안): 상단 이미지 바로 아래의 밝은 띠 */
 header.masthead.masthead--with-tabs { margin-bottom: 0; }
