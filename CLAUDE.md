@@ -2,43 +2,74 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-충남대학교 독어독문학과 웹매거진 「젊은(German) 매거진」. Create React App(React 18) + React Router 6 + Bootstrap 5, Netlify 배포(`https://g-mag.netlify.app`).
+충남대학교 독어독문학과 웹매거진 「젊은(German) 매거진」. Create React App(React 18) + React Router 6 + Bootstrap 5 + Supabase(PostgreSQL/Auth/Storage/Edge Functions) + Tiptap WYSIWYG, Netlify 배포(`https://g-mag.netlify.app`).
 
 ## 명령어
 
-앱은 `g-mag/` 하위 폴더에 있습니다. npm 명령은 모두 `g-mag/`에서 실행하세요 (루트의 `package-lock.json`은 사용하지 않는 빈 파일).
+앱은 `g-mag/` 하위 폴더에 있습니다. npm 명령은 모두 `g-mag/`에서 실행하세요 (루트의 `package-lock.json`은 사용하지 않는 빈 파일, Node 22 이상 권장 — `g-mag/.nvmrc` 참고).
 
 - 개발 서버: `npm start` / 빌드: `npm run build` (ESLint는 CRA 내장, 별도 lint 스크립트 없음)
 - `npm test`는 기본이 watch 모드라 멈춰 있습니다. 한 번만 실행하려면 PowerShell에서 `$env:CI='true'; npm test`
 - 단일 테스트 파일: `$env:CI='true'; npm test -- articlePaths` (파일명 일부로 매칭)
+- 루트 운영·회귀 테스트(Node 22+):
+  - `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
+  - `node --test scripts/gmag-admin.test.mjs`
 
-## 기사 구조 (여러 파일에 걸친 핵심 흐름)
+## 백엔드 & 데이터 구조 (Supabase 공유 프로젝트)
 
-기사는 DB 없이 저장소에 직접 들어 있고, 폴더 경로가 곧 기사 주소입니다.
+기존 64편과 신규 기자 작성 기사를 모두 Supabase DB에서 관리합니다. 무료 프로젝트를 다른 앱과 공유하므로 **모든 DB 객체는 `gmag_` 접두사, Storage 버킷은 `gmag-` 접두사**로 격리되어 있습니다.
 
-- **폴더**: 기존 기사 `src/pages/<기자>/<번호>/`, 기수별 기사 `src/pages/<기수>/<기자>/<번호>/` (예: `4기/전우빈/1`). 각 폴더에 `Content.jsx`(본문 컴포넌트)와 이미지가 들어갑니다.
-- **기자 파일** `src/pages/[<기수>/]<기자>/<기자>.jsx`: `{ name, cohort?, posts: [post(id, title, date)] }`. 기사 추가 시 여기에 `post(...)`를 등록합니다.
-- **`src/pages/reporters.jsx`**: 모든 기자 파일을 모아 날짜 내림차순(동일 날짜는 기자명 가나다순)으로 정렬한 단일 기사 배열을 export합니다. 새 기자를 추가할 때 기존 기자는 `reporters` 이름 목록과 `reportersMap` 둘 다에, 기수 기자는 import 후 `cohort4Reporters` 배열에 넣어야 합니다.
-- **`src/articlePaths.js`**: 기사 → 폴더·URL 변환의 단일 기준. URL은 `/post/<기자>/<번호>`(기존) 또는 `/post/<기수>/<기자>/<번호>`(기수). 같은 이름의 기자가 기수 안팎에 모두 있을 수 있으므로(전우빈) 기사 조회는 반드시 `findArticle`로 cohort까지 비교합니다. 기존 기사 공개 URL은 바뀌면 안 됩니다.
-- **동적 로딩**: `Post.jsx`는 `import(\`./${directory}/Content\`)`, `Title.jsx`는 `require(\`${image}배경.png\`)`, `PreviewPost.jsx`는 `미리보기.png` → `배경.png` 순으로 require합니다. 그래서 파일명이 정확히 `Content.jsx`, `배경.png`(필수 — 없으면 기사 헤더가 깨짐), `미리보기.png`(선택, 카드 썸네일)여야 합니다.
-- 홈(`Home.jsx`)은 정렬된 배열의 앞 9개, `/postlist`는 전체를 보여줍니다.
-- 기사 폴더의 `.docx`/`.html`은 기자가 보낸 원고 원본이며, 이를 `Content.jsx`로 옮겨 씁니다. 4기 기사는 `src/article.css`의 `.article-body` 체계(`article-lead`, `article-caption`, `figure`/`figcaption`, `.article-table`)를 사용하고, 이전 기사는 인라인 스타일로 되어 있습니다.
-- `src/articlePaths.test.js`는 현재 콘텐츠(4기 7개가 최신 7개 등)를 직접 단언합니다. 기사를 추가하면 이 테스트를 콘텐츠에 맞게 갱신해야 할 수 있습니다.
-- **분야·태그** `src/articleMeta.json`: 기사를 추가하면 `articles`에 `articleDirectory` 키(`전우빈/3`, `4기/전우빈/1`)로 `{ category, tags }`를 추가합니다. 분야 ID는 `life`/`arts`/`society`/`language`, 태그는 `#` 없이 1~5개. 누락하면 `articleMeta.test.js`가 실패합니다. 조회·필터·추천은 `src/articleMeta.js`에서만 합니다.
+- **스키마·RLS·Storage** (`supabase/migrations/001_gmag_init.sql`):
+  - 테이블: `gmag_categories`(4개 분야: `life`/`arts`/`society`/`language`), `gmag_reporters`, `gmag_articles`, `gmag_series`, `gmag_series_articles`
+  - 공개 프로필 뷰: `gmag_public_reporters` (`security_barrier = true`, `security_invoker`로 바꾸지 말 것 — `anon`은 원본 `gmag_reporters` SELECT 권한이 없음)
+  - Storage 버킷: `gmag-article-images`(5MiB, WebP/JPEG/PNG), `gmag-avatars`(2MiB, WebP/JPEG/PNG). 공개 URL 다운로드만 허용하고 객체 목록 조회·쓰기는 본인 경로(`<reporter_id>/_%`) 및 운영진으로 제한하며, `AS RESTRICTIVE` 정책에 타 앱 버킷 short-circuit 통과가 적용되어 있음
+  - **이미 운영 DB에 적용 및 64편 이관이 완료**되어 있으므로 `001_gmag_init.sql`과 `scripts/migrate-legacy-articles.mjs`를 운영 DB에 재실행하지 마세요 (웹에서 삭제한 기존 기사가 복원될 수 있음).
+- **인증 (`src/contexts/AuthContext.jsx`, `src/lib/authIdentity.js`)**:
+  - 공개 회원가입 없음. 운영진이 발급한 아이디(`username`)를 내부 가상 이메일 `<username>@gmag.local`로 매핑해 Supabase Auth 로그인
+  - 로그인·세션 복원 직후 `gmag_reporters`의 `is_active = true` 소속을 검증해 타 앱 계정 접근을 차단
+  - 첫 로그인(`must_change_password = true`) 시 비밀번호 변경을 화면에서 강제
+- **어드민 Edge Function (`supabase/functions/gmag-admin/`, `supabase/config.toml`)**:
+  - `verify_jwt = false`로 두고 함수 내부에서 `auth.getUser(jwt)`와 DB 활성 운영진(`role = 'admin'`) 여부를 매 요청 검증
+  - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter` (자가 잠금 및 마지막 운영진 보호 포함, Supabase REST API만 사용)
+  - 배포 절차 및 CLI 명령은 `g-mag/README.md` 참고
+
+## 프론트엔드 라우트 & 기사/기자 흐름
+
+- **환경변수 (`src/lib/supabase.js`)**:
+  - `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY`(`sb_publishable_...` 공개 키)가 설정되면 Supabase DB 모드로 동작합니다 (`g-mag/.env.production`에 운영 공개 키 반영, 로컬은 `g-mag/.env.local`).
+  - 환경변수가 없으면 테스트·로컬 편의를 위해 기존 정적 데이터(`src/pages/reporters.jsx`, `src/articleMeta.json`)로 자동 폴백합니다. `sb_secret_...` 키는 절대 프론트나 Git에 넣지 마세요.
+- **URL 규칙 (`src/articlePaths.js`, `src/App.js`)**:
+  - 신규 기사: `/post/:id` (15자리 이하 숫자 ID)
+  - 기존 64편 공개 URL 100% 유지: `/post/:name/:id`, `/post/:cohort/:name/:id` (`legacy_directory` 매핑). 기존 기사를 숫자 ID로 열면 정규 URL로 `replace` 리다이렉트
+  - 공개 기자단: `/reporters` (`ReportersPage.jsx`), `/reporter/:username` (`ReporterProfile.jsx`, 소문자 정규화)
+  - 기자 스튜디오(보호 라우트, 지연 로딩): `/login`, `/studio`, `/studio/write`, `/studio/edit/:id`, `/studio/profile`
+  - 운영진 화면(운영진 전용, 지연 로딩): `/admin` (`AdminRoute.jsx` + `Admin.jsx`: 기자·전체 기사·연작 관리)
+  - 정적 유지 페이지: `/about`, `/exchange`(이군호 교수님 퇴임 인터뷰 `src/pages/이군호/1/` 포함), `/memoir`, `/quiz`
+- **데이터 서비스 & 보안**:
+  - `src/services/articles.js`, `src/services/reporters.js`, `src/services/admin.js`
+  - 본문 렌더링은 `src/lib/sanitizeHtml.js`(DOMPurify)를 거치며, 신뢰 도메인(YouTube/Google Maps) `iframe`만 허용. 프로필 외부 링크는 `src/lib/safeLinks.js`로 `https:`/`mailto:`만 허용
+  - `src/lib/imageUpload.js`: 업로드 전 브라우저 Canvas에서 자동 리사이징·WebP 압축(미지원 시 기사 JPEG/아바타 PNG 폴백)
+  - `src/components/ArticleEditor.jsx` + `src/lib/editorExtensions.js`: Tiptap v2 WYSIWYG(Word·Excel·Google Docs 붙여넣기 정규화, 이미지 캡션, 표, 기존 임베드 보존) + `useLocalDraft.js` 로컬 자동 백업 및 `updated_at` 낙관적 잠금 충돌 감지
+  - `src/articleMeta.js`: 연작(`series`) 우선 + TF-IDF 희귀 태그 가중치 추천 알고리즘 (DB/정적 공용)
 
 ## 스타일
 
-`src/styles.css`는 Start Bootstrap Clean Blog 테마(메인 색 `#0085a1`)이고, 기수별 기사·카드 전용 스타일은 `src/article.css`(`.cohort-heading`, `.cohort-card`)에 있습니다. 기수 없는 기사는 `Post.jsx`가 본문에 `.legacy-article`을 붙이고, `article.css`가 그 안의 사진을 본문 폭(`max-width: 100%`)으로 제한합니다. 기사 이미지는 `src={require("./파일")}`로 써야 하며, `src="./파일"` 문자열 경로는 배포 후 깨집니다. 리디자인 후보는 `docs/`에 정리되어 있으며 아직 확정되지 않았습니다.
+- `src/styles.css`: Start Bootstrap Clean Blog 테마(메인 색 `#0085a1`)
+- `src/article.css`: 기사 본문(`.article-body`), 카드(`.cohort-card`), 분야 탭(`.category-tabs`), 이어서 읽기(`.article-end`), 반응형 임베드(`.article-embed`), 2열 사진(`.article-photo-pair`)
+- `src/reporter.css`: 기자 목록·프로필·로그인·상단 내비게이션 버튼
+- `src/studio.css`: WYSIWYG 에디터·스튜디오 대시보드(모바일 375px 한 줄 가로 스크롤 도구막대 포함)
+- `src/admin.css`: `/admin` 운영진 관리 화면
+- 리디자인 후보는 `docs/`에 정리되어 있으며 아직 확정되지 않았습니다.
 
 ## Google Analytics
 
 `src/analytics.js`가 gtag를 한 번만 로드하고, `src/components/AnalyticsTracker.jsx`가 라우트 변경마다 `page_view`와 `document.title`을 설정합니다.
 
-- 프로덕션 빌드 + `REACT_APP_GA_HOSTNAME`(`.env.production`) 호스트에서만 수집합니다. localhost·Netlify 미리보기는 수집하지 않습니다. 측정 ID는 공개 값입니다.
+- 프로덕션 빌드 + `REACT_APP_GA_HOSTNAME`(`.env.production`) 호스트에서만 수집합니다. localhost·Netlify 미리보기는 수집하지 않습니다.
+- `/login`, `/studio`, `/studio/*`, `/admin`, `/admin/*` 및 404 경로는 독자 지표 오염을 막기 위해 GA4 추적에서 제외합니다.
 - GA 태그는 `analytics.js` 한 곳에서만 로드합니다. `public/index.html`에 gtag/GTM 코드를 추가하면 조회수가 중복됩니다.
-- 새 정적 라우트를 `App.js`에 추가하면 `AnalyticsTracker.jsx`의 `PAGE_TITLES`에도 제목을 추가하세요. 없으면 해당 페이지는 추적되지 않습니다.
-- 운영 측 GA 설정(브라우저 기록 기반 페이지 조회 끄기 등)은 `g-mag/README.md` 상단에 있습니다.
+- 새 공개 정적 라우트를 `App.js`에 추가하면 `AnalyticsTracker.jsx`의 `PAGE_TITLES`에도 제목을 추가하세요.
 
 ## 배포
 
-Netlify로 배포하며, `g-mag/netlify.toml`의 `/* → /index.html` 리다이렉트로 SPA 라우트(새로고침·직접 접속)를 처리합니다.
+Netlify(`https://g-mag.netlify.app`)로 자동 배포합니다. `g-mag/netlify.toml`에 `NODE_VERSION = "22"`, `CI = "false"` 및 `/* → /index.html` SPA 리다이렉트가 설정되어 있습니다.
