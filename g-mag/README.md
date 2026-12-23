@@ -48,6 +48,47 @@ Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. �
 
 참고: [Google의 페이지 조회 측정 안내](https://developers.google.com/analytics/devguides/collection/ga4/views)
 
+## 운영진 화면과 gmag-admin 배포
+
+이미 `001_gmag_init.sql`을 적용한 프로젝트에서는 추가 마이그레이션이 없습니다. 기존 SQL과 이관 스크립트를 재실행하지 마세요.
+
+1. 저장소 루트에서 [Supabase CLI](https://supabase.com/docs/reference/cli/supabase-functions-deploy)로 로그인한 뒤 대시보드에서 확인한 프로젝트 참조 ID로 **이 함수만** 배포합니다. 두 소스 파일 `supabase/functions/gmag-admin/index.ts`와 `handler.ts`가 함께 필요합니다.
+
+   ```sh
+   npx supabase login
+   npx supabase functions deploy gmag-admin --remote=YOUR_PROJECT_REF --use-api
+   ```
+
+   `--use-api`는 Docker 없이 서버에서 함수를 번들링합니다. 설치한 CLI의 `npx supabase functions deploy --help`에 `--remote` 대신 `--project-ref`가 표시되면 `npx supabase functions deploy gmag-admin --project-ref YOUR_PROJECT_REF --use-api`를 사용하세요.
+
+   [함수별 설정](https://supabase.com/docs/guides/functions/function-configuration)을 담은 `supabase/config.toml`에서 `gmag-admin`에만 `verify_jwt = false`를 지정했습니다. 대시보드에서 직접 배포하는 경우에도 **Verify JWT with legacy secret** 옵션을 끕니다. 함수가 직접 Bearer 토큰을 `auth.getUser(jwt)`로 검증하고 매 요청마다 활성 운영진 여부와 임시 비밀번호 변경 여부를 DB에서 확인합니다.
+
+2. [함수 환경변수](https://supabase.com/docs/guides/functions/secrets)에서 제공하는 `SUPABASE_URL`과 `SUPABASE_SECRET_KEYS`의 기본 키(없으면 `SUPABASE_SERVICE_ROLE_KEY`)를 사용합니다. 기자 정보는 Supabase REST API로 조회하고 수정합니다. **서버 키는 브라우저와 REACT_APP_* 변수에 넣지 마세요.** 브라우저에는 기존 URL과 공개 키만 설정합니다.
+
+   기본 허용 출처는 `https://g-mag.netlify.app`과 `http://localhost:3000`입니다. 필요할 때만 Edge Function Secrets에 `GMAG_ALLOWED_ORIGINS`를 추가하고 신뢰할 출처를 경로나 끝의 슬래시 없이 쉼표로 구분합니다.
+
+3. 첫 운영진은 연결된 기존 활성 계정을 SQL Editor에서 지정하거나 로컬 CLI로 새 계정을 발급합니다. 아래 예시의 사용자명과 이름을 실제 값으로 바꾸세요.
+
+   ```sql
+   update public.gmag_reporters set role = 'admin'
+   where username = 'editor01' and is_active and auth_user_id is not null
+   returning username, role;
+   ```
+
+   ```sh
+   node --env-file=.env.scripts.local scripts/manage-reporter.mjs create --username editor01 --name "편집장" --cohorts "5기" --role admin
+   ```
+
+4. 프론트를 빌드·배포한 뒤 `/login`에서 다시 로그인합니다. 임시 비밀번호를 변경하고 **관리** 메뉴에서 기자 계정, 전체 기사와 연작을 관리합니다. 임시 비밀번호 카드는 관리 탭을 바꿔도 유지됩니다. 카드를 닫거나 페이지를 새로고침하거나 관리 화면을 떠나면 다시 볼 수 없습니다. 안내 문구를 복사해 당사자에게만 전달하세요. 본인 비밀번호는 `/studio/profile`에서 변경합니다.
+
+**계정 발급(`create_reporter`) 실패 시 재시도 전에 목록을 새로고침해 확인하세요.** 응답이 끊겨도 계정이 생성되었을 수 있습니다. 이미 연결된 기자라면 비밀번호를 초기화하고, 목록에 없는데 아이디가 사용 중이면 Supabase Auth에서 해당 계정을 확인하세요.
+
+함수의 자가 잠금과 마지막 운영진 보호는 이 관리 화면과 함수 호출에 적용됩니다. 직접 실행한 SQL이나 직접 테이블 갱신에는 적용되지 않습니다. 운영진 권한을 해제하면 저장 직후 요청자의 자격을 다시 확인합니다. 자격을 잃었거나 확인할 수 없으면 대상의 기존 권한 복구를 시도합니다. REST 요청은 개별 처리되므로 복구 중 연결이 끊기면 함수 로그의 `restore_admin` 단계와 실제 활성 운영진을 확인하세요.
+
+연작 편집 중 다른 운영진이 추가한 기사는 편집 목록 뒤에 유지합니다. 제목과 기사 연결은 별도 요청이므로 저장 중 연결이 끊기면 새로고침 후 제목과 순서를 확인하세요.
+
+저장소 루트에서 Node 22.18 이상으로 `node --test scripts/gmag-admin.test.mjs`를 실행하면 운영 키 없이 모의 Auth와 메모리 PGlite에서 함수와 RLS를 검증합니다. Deno 환경에서는 `deno check --no-lock supabase/functions/gmag-admin/index.ts`로 타입을 확인할 수 있습니다.
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).

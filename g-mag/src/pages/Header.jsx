@@ -10,7 +10,7 @@ const menu = [
 export default function Header() {
   const { reporter, loading, signOut } = useAuth();
   const { pathname } = useLocation();
-  const solid = /^\/(reporters?|studio|login)(\/|$)/i.test(pathname);
+  const solid = /^\/(reporters?|studio|admin|login)(\/|$)/i.test(pathname);
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState(false);
 
@@ -40,6 +40,7 @@ export default function Header() {
         {!loading && <div className="desk-nav-actions">
           {reporter ? <>
             <NavLink to="/studio">스튜디오</NavLink>
+            {reporter.role === "admin" && <NavLink to="/admin">관리</NavLink>}
             <button type="button" onClick={logout}>로그아웃</button>
             {error && <span role="alert">로그아웃 실패</span>}
           </> : <NavLink to="/login">기자 로그인</NavLink>}

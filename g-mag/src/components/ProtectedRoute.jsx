@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 
-export default function ProtectedRoute() {
+export default function ProtectedRoute({ children }) {
   const { reporter, loading, authError } = useAuth();
   const { pathname } = useLocation();
   if (loading) return <main className="desk-status" role="status">로그인 확인 중…</main>;
@@ -12,6 +12,6 @@ export default function ProtectedRoute() {
     {authError && <div className="container alert alert-warning mt-3" role="alert">
       기자 계정을 일시적으로 확인할 수 없습니다. 네트워크 연결을 확인해 주세요.
     </div>}
-    <Outlet key={reporter.id} />
+    {children || <Outlet key={reporter.id} />}
   </>;
 }

@@ -5,6 +5,7 @@ import AboutPage from "./pages/About.jsx";
 import { createBrowserRouter, isRouteErrorResponse, Link, RouterProvider, useRouteError } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AdminRoute from "./components/AdminRoute";
 import Login from "./pages/Login";
 import Reporters from "./pages/ReportersPage";
 import ReporterProfile from "./pages/ReporterProfile";
@@ -18,6 +19,8 @@ import PostPage from "./pages/Post.jsx";
 import PostListPage from "./pages/PostList.jsx";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import Quiz from "./pages/Quiz.jsx";
+const Admin = React.lazy(() => import("./pages/Admin"));
+
 const router = createBrowserRouter([
   {
     path: "/",
@@ -27,6 +30,13 @@ const router = createBrowserRouter([
       { path: "/", element: <HomePage /> },
       { path: "/about", element: <AboutPage /> },
       { path: "/login", element: <Login /> },
+      {
+        path: "/admin", element: <AdminRoute />, children: [
+          { index: true, element: <React.Suspense fallback={<main className="desk-status">관리 화면을 불러오는 중…</main>}>
+            <Admin />
+          </React.Suspense> },
+        ],
+      },
       { path: "/reporters", element: <Reporters /> },
       { path: "/reporter/:username", element: <ReporterProfile /> },
       {

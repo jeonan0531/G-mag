@@ -57,6 +57,7 @@ export default function Studio() {
       <Avatar reporter={reporter} />
       <Link to={`/reporter/${reporter.username}`}>{reporter.name} 기자</Link>
       <Cohorts reporter={reporter} />
+      {reporter.role === "admin" && <Link to="/admin">관리</Link>}
       <Link to="/studio/profile">내 프로필 편집</Link>
     </div>
     {error && <p role="alert">{error}</p>}

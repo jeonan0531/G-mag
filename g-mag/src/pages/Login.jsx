@@ -35,7 +35,8 @@ export default function Login() {
   const { reporter, loading } = useAuth();
   const { state } = useLocation();
   if (reporter && !reporter.must_change_password) {
-    const target = /^\/studio\/(profile|write|edit\/[1-9]\d{0,14})$/.test(state?.from) ? state.from : "/studio";
+    const target = state?.from === "/admin" || /^\/studio\/(profile|write|edit\/[1-9]\d{0,14})$/.test(state?.from)
+      ? state.from : "/studio";
     return <Navigate replace to={target} />;
   }
   return <main className="desk desk-login">
