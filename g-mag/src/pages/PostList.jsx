@@ -1,15 +1,15 @@
 import { useSearchParams } from "react-router-dom";
-import { articleDirectory, articleUrl } from "../articlePaths";
 import Container from "./Container.jsx";
 import PreviewPost from "./PreviewPost.jsx";
 import Title from "./Title";
-import reporters from "./reporters.jsx";
+import useArticles from "../hooks/useArticles";
 import CategoryTabs from "../components/CategoryTabs";
 import { ALL, filterByCategory, isCategoryId } from "../articleMeta";
 import { categoryHeader } from "../categoryHeader";
 import { trackEvent } from "../analytics";
 
 export default function PostListPage() {
+  const { posts, loading, error } = useArticles();
   const [searchParams, setSearchParams] = useSearchParams();
   const param = searchParams.get("category");
   const category = isCategoryId(param) ? param : ALL;
@@ -31,15 +31,10 @@ export default function PostListPage() {
         backgroundUrl={header.backgroundUrl} className="masthead--with-tabs" />
       <CategoryTabs selected={category} onSelect={selectCategory} />
       <Container>
-        {filterByCategory(reporters, category).map(post => (
-          <PreviewPost
-            key={articleUrl(post)}
-            to={articleUrl(post)}
-            title={post.title}
-            meta={`${post.reporter} 기자 / ${post.date}`}
-            bgImg={`./${articleDirectory(post)}/`}
-            cohort={post.cohort}
-          />
+        {loading && <p role="status">기사를 불러오는 중입니다…</p>}
+        {error && <p role="alert">기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+        {filterByCategory(posts, category).map(post => (
+          <PreviewPost key={post.url} post={post} />
         ))}
       </Container>
     </>

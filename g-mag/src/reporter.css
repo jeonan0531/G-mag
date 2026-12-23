@@ -1,0 +1,169 @@
+/* The newsroom uses an opaque navigation bar in place of the photo masthead. */
+#mainNav.desk-nav {
+  position: relative;
+  background: #172e37;
+  border: 0;
+}
+#mainNav.desk-nav .navbar-brand,
+#mainNav.desk-nav .navbar-toggler,
+#mainNav.desk-nav .nav-link,
+#mainNav.desk-nav .desk-nav-actions { color: white; }
+#mainNav.desk-nav .navbar-toggler { border-color: #ffffff66; }
+#mainNav .desk-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: #172e37;
+  padding-bottom: 1rem;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+#mainNav .desk-nav-actions a,
+#mainNav .desk-nav-actions button {
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0.45rem 0;
+  text-decoration: none;
+}
+#mainNav .desk-nav-actions a { border: 1px solid; padding-inline: 0.85rem; border-radius: 2rem; }
+#mainNav .desk-nav-actions a:hover { background: #0085a1; color: white; }
+#mainNav .desk-nav-actions button:hover { text-decoration: underline; }
+@media (min-width: 992px) {
+  #mainNav .desk-nav-actions { color: white; margin-left: 1rem; padding: 0; }
+  #mainNav.is-fixed .desk-nav-actions { color: #172e37; }
+  #mainNav .navbar-nav { white-space: nowrap; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  #mainNav > .container { max-width: 100%; padding-inline: 1.5rem !important; }
+  #mainNav .navbar-brand { font-size: 1.1rem; }
+  #mainNav .navbar-nav > li.nav-item > a.nav-link { letter-spacing: 0.025em; font-size: 0.7rem; }
+}
+@media (max-width: 380px) {
+  #mainNav .navbar-brand { font-size: 1rem; margin-right: 0.3rem; }
+}
+header.masthead .reporter-byline { color: inherit; text-decoration: underline; text-underline-offset: 0.22em; }
+
+.desk, .desk-status {
+  --ink: #172e37;
+  --accent: #006e82;
+  --rule: #dbe3e5;
+  color: var(--ink);
+  font: 1rem/1.65 "Open Sans", system-ui, sans-serif;
+  max-width: 1100px;
+  width: calc(100% - 3rem);
+  min-height: 60vh;
+  margin: clamp(2.5rem, 6vw, 5rem) auto;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+.desk-narrow { max-width: 640px; }
+.desk-login { max-width: 420px; }
+.desk-kicker, .desk-back {
+  display: inline-block;
+  margin-bottom: 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+.desk-kicker { letter-spacing: 0.19em; text-transform: uppercase; }
+.desk h1 { font-size: clamp(1.9rem, 4vw, 3rem); letter-spacing: -0.045em; margin-bottom: 2rem; }
+.desk h2:not(.card-title, .article-body h2) { font-size: 1.25rem; letter-spacing: -0.025em; margin-bottom: 0.5rem; }
+.desk p:not(.card-text, .article-body p) { margin: 1rem 0; }
+.desk-filters, .desk-person, .desk-actions, .reporter-links, .reporter-cohorts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.desk-filters { border-top: 2px solid var(--ink); padding: 1.35rem 0; }
+.desk-filters button, .reporter-links a {
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 2rem;
+  padding: 0.4rem 1rem;
+  border: 1px solid var(--rule);
+  background: white;
+  color: var(--ink);
+  text-decoration: none;
+}
+.desk-filters button[aria-pressed="true"], .reporter-links a:hover { background: var(--ink); color: white; }
+.desk-filters button:hover { border-color: var(--ink); }
+.desk-filters > span { margin-left: auto; font-size: 0.9rem; color: #50636a; }
+.reporter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1.25rem; }
+.reporter-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.5rem;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--rule);
+  border-radius: 0.65rem;
+}
+.reporter-card:hover { border-color: var(--accent); color: var(--accent); }
+.desk-person { flex-wrap: nowrap; gap: 1rem; }
+.desk-person > div { min-width: 0; }
+.reporter-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e0f1f0;
+  color: #075962;
+  font-size: 1.6rem;
+  font-weight: 800;
+  overflow: hidden;
+}
+.reporter-avatar img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+.reporter-card:nth-child(3n+2) .reporter-avatar { color: #734827; background: #f9eadc; }
+.reporter-card:nth-child(3n) .reporter-avatar { color: #444478; background: #eaeaf8; }
+.reporter-cohorts span { font-size: 0.78rem; padding: 0.1rem 0.5rem; background: #f1f4f5; color: #425861; border-radius: 0.25rem; }
+.reporter-card p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.92rem; }
+.reporter-count { margin-top: auto; padding-top: 1.2rem; font-weight: 600; font-size: 0.88rem; color: var(--accent); }
+.reporter-count span { float: right; font-size: 1.25rem; line-height: 1; }
+.reporter-intro { margin: 1rem 0 3rem; gap: 2rem; }
+.reporter-intro .reporter-avatar { width: 8rem; font-size: 3rem; }
+.reporter-intro h1 { margin: 0.6rem 0; }
+.desk h2.reporter-heading { border-top: 2px solid var(--ink); padding-top: 1.5rem; margin-bottom: 1.5rem; }
+.reporter-heading span { color: var(--accent); }
+@media (max-width: 575px) {
+  .reporter-intro { flex-direction: column; align-items: flex-start; gap: 1rem; }
+  .reporter-intro .reporter-avatar { width: 6rem; }
+  .desk-filters button { padding-inline: 0.8rem; }
+}
+.desk-section { border-top: 1px solid var(--rule); padding: 1.75rem 0; }
+.desk-actions { margin-top: 1.5rem; gap: 1.5rem; font-size: 0.92rem; }
+.desk-form, .desk-form fieldset { display: grid; gap: 1.2rem; min-width: 0; }
+.desk-form label { display: block; min-width: 0; font-size: 0.95rem; font-weight: 700; }
+.desk-form input {
+  display: block;
+  width: 100%;
+  margin-top: 0.35rem;
+  border: 1px solid #aabcc2;
+  border-radius: 0.35rem;
+  padding: 0.7rem;
+  font-size: 1rem;
+  font-weight: 400;
+}
+.desk-form input:focus { outline: 2px solid var(--accent); }
+.desk-form input[type="file"] { border: 0; padding: 0; font-size: 0.85rem; }
+.desk-action {
+  background: var(--accent);
+  color: white;
+  border: 0;
+  border-radius: 0.35rem;
+  padding: 0.8rem 1.4rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.desk-action:hover { background: var(--ink); color: white; }
+.desk-action:disabled { opacity: 0.6; }
+.desk-remove { background: none; border: 0; padding: 0; color: #954034; font-size: 0.85rem; text-decoration: underline; }
+.desk [role="alert"] { color: #ab3029; }
+.desk [role="status"] { color: var(--accent); }
+.desk .desk-notice { color: #56656a; font-size: 0.85rem; line-height: 1.8; }

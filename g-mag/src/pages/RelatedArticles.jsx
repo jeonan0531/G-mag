@@ -18,9 +18,7 @@ export default function RelatedArticles({ post, posts = reporters, data = defaul
         <h2 className="article-end__heading">이어서 읽기</h2>
         <div className="row">
           {related.map((next, index) => (
-            <PreviewPost key={articleUrl(next)} to={articleUrl(next)} title={next.title}
-              meta={`${next.reporter} 기자 / ${next.date}`}
-              bgImg={`./${articleDirectory(next)}/`} cohort={next.cohort}
+            <PreviewPost key={articleUrl(next)} post={next}
               onClick={() => trackEvent("related_article_click",
                 { from_article: from, to_article: articleDirectory(next), position: index + 1 })} />
           ))}

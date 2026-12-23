@@ -11,6 +11,7 @@ export function isCategoryId(id) {
 }
 
 export function getArticleMeta(post, data = defaultMeta) {
+  if (post.tags) return post;
   return data.articles[articleDirectory(post)];
 }
 
@@ -23,23 +24,24 @@ export function filterByCategory(posts, categoryId) {
 // Rare tags count more (weight = ln(N / df)); articles sharing nothing are never padded in.
 export function relatedArticles(post, posts = reporters, data = defaultMeta, limit = 3) {
   const key = articleDirectory(post);
-  const current = data.articles[key];
+  const current = getArticleMeta(post, data);
   if (!current) return [];
 
-  const entries = Object.values(data.articles);
+  const entries = post.tags ? posts : Object.values(data.articles);
   const df = tag => entries.filter(entry => entry.tags.includes(tag)).length;
-  const weight = Object.fromEntries(current.tags.map(tag => [tag, Math.log(entries.length / df(tag))]));
+  const weight = new Map(current.tags.map(tag => [tag, Math.log(entries.length / df(tag))]));
 
-  const seriesKeys = (data.series.find(group => group.includes(key)) || []).filter(k => k !== key);
+  const group = post.series ?? data.series.find(keys => keys.includes(key)) ?? [];
+  const seriesKeys = group.filter(k => k !== key);
   const byKey = new Map(posts.map(p => [articleDirectory(p), p]));
   const series = seriesKeys.map(k => byKey.get(k)).filter(Boolean);
 
   const scored = posts
     .map((candidate, index) => {
       const candidateKey = articleDirectory(candidate);
-      const meta = data.articles[candidateKey];
+      const meta = getArticleMeta(candidate, data);
       if (candidateKey === key || seriesKeys.includes(candidateKey) || !meta) return null;
-      const score = meta.tags.reduce((sum, tag) => sum + (weight[tag] || 0), 0);
+      const score = meta.tags.reduce((sum, tag) => sum + (weight.get(tag) || 0), 0);
       return score > 0 ? { candidate, index, score, sameCategory: meta.category === current.category } : null;
     })
     .filter(Boolean)

@@ -4,6 +4,13 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import AnalyticsTracker from "./AnalyticsTracker";
 import reporters from "../pages/reporters";
 import { articleUrl } from "../articlePaths";
+import { legacyUsername } from "../lib/legacyUsername";
+
+function removeAnalyticsScripts() {
+  for (const script of Array.from(document.scripts)) {
+    if (script.src.includes("googletagmanager.com")) script.remove();
+  }
+}
 
 test("tracks initial article, navigation and back once each with correct titles in StrictMode", async () => {
   const originalEnv = process.env;
@@ -58,6 +65,26 @@ test("tracks initial article, navigation and back once each with correct titles 
     expect(getViews()[5][2].page_title).toBe("이군호 교수 정년퇴임 기념 인터뷰 | German Magazine");
     await act(async () => { await router.navigate("/exchange/professor-lee#q8"); });
     expect(getViews()).toHaveLength(6);
+
+    await act(async () => { await router.navigate("/reporters"); });
+    expect(getViews()[6][2].page_title).toBe("젊은 매거진 기자단 | German Magazine");
+    for (const path of ["/login", "/studio", "/studio/profile", "/studio/write", "/studio/edit/42", "/admin", "/admin/accounts"]) {
+      await act(async () => { await router.navigate(path); });
+      expect(getViews()).toHaveLength(7);
+    }
+    const profilePath = "/reporter/" + legacyUsername("전우빈");
+    await act(async () => { await router.navigate(profilePath); });
+    expect(document.title).toBe("전우빈 기자 | German Magazine");
+    expect(getViews()).toHaveLength(8);
+    expect(getViews()[7][2]).toMatchObject({
+      page_title: document.title, page_location: window.location.origin + profilePath,
+      page_referrer: window.location.origin + "/reporters",
+    });
+    await act(async () => { await router.navigate("/studio/profile"); });
+    await act(async () => { await router.navigate(profilePath); });
+    expect(getViews()).toHaveLength(9);
+    expect(getViews()[8][2].page_location).toBe(window.location.origin + profilePath);
+    expect(getViews()[8][2].page_referrer).not.toContain("/studio");
   } finally {
     if (view) view.unmount();
     router.dispose();
@@ -65,9 +92,7 @@ test("tracks initial article, navigation and back once each with correct titles 
     document.title = originalTitle;
     delete window.gtag;
     delete window.dataLayer;
-    document.querySelectorAll('script[src*="googletagmanager.com"]').forEach(
-      (script) => script.remove()
-    );
+    removeAnalyticsScripts();
   }
 });
 
@@ -103,6 +128,6 @@ test("switching the article list category is not a new page view", async () => {
     process.env = originalEnv;
     delete window.gtag;
     delete window.dataLayer;
-    document.querySelectorAll('script[src*="googletagmanager.com"]').forEach((script) => script.remove());
+    removeAnalyticsScripts();
   }
 });

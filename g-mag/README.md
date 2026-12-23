@@ -1,6 +1,6 @@
 # Google Analytics 4
 
-페이지 조회는 `src/components/AnalyticsTracker.jsx`에서 React Router의 화면 이동에 맞춰 전송합니다. 기사 제목은 기존 기자별 메타데이터를 사용하며, 첫 접속에는 외부 유입 주소를, 이후에는 이전 페이지 주소를 `page_referrer`로 보냅니다.
+페이지 조회는 `src/components/AnalyticsTracker.jsx`에서 React Router의 화면 이동에 맞춰 전송합니다. 기사 상세는 발행된 DB 기사 또는 정적 기사에서 제목을 확인한 뒤 기록합니다. 첫 접속에는 외부 유입 주소를, 이후에는 이전 페이지 주소를 `page_referrer`로 보냅니다.
 
 - 배포용 설정은 `.env.production`에 있습니다. 측정 ID는 공개 식별자이며 비밀키가 아닙니다.
 - `npm run build`로 만든 앱 중 `REACT_APP_GA_HOSTNAME`에 지정된 주소에서만 GA를 로드합니다. 개발 서버, localhost, Netlify 배포 미리보기는 수집하지 않습니다.
@@ -19,10 +19,32 @@
 | 이벤트 | 시점 | 매개변수 |
 | --- | --- | --- |
 | `category_select` | 홈·전체 기사 목록에서 분야 탭을 바꿀 때 | `category_id`(`all`/`life`/`arts`/`society`/`language`), `page_type`(`home`/`postlist`) |
-| `related_article_click` | 기사 하단 "이어서 읽기" 카드를 누를 때 | `from_article`, `to_article`(기사 폴더 경로, 예: `4기/전우빈/1`), `position`(1~3) |
+| `related_article_click` | 기사 하단 "이어서 읽기" 카드를 누를 때 | `from_article`, `to_article`(기존 기사 폴더 경로 또는 신규 기사 숫자 ID), `position`(1~3) |
 
 - `/postlist`에서 분야만 바꾸는 것(`?category=` 변경)은 `page_view`로 세지 않습니다. 목록에 처음 들어올 때만 한 번 셉니다. 홈의 분야 탭은 주소가 바뀌지 않습니다.
 - 보고서·탐색 분석에서 매개변수를 보려면 **GA 관리 → 데이터 표시 → 맞춤 정의 → 맞춤 측정기준 만들기**에서 범위를 **이벤트**로 하여 `category_id`, `page_type`, `from_article`, `to_article`, `position`을 각각 등록하세요. 등록 이전 데이터에는 소급되지 않습니다.
+
+## 기존 기사 64편 이관과 독자 화면 전환
+
+> **웹에서 기사 삭제 기능을 사용하기 시작한 뒤에는 이관 스크립트의 기본 실행과 `--overwrite`를 재실행하지 마세요.** 삭제한 기존 기사도 DB에 없는 기사로 인식해 다시 발행됩니다. 읽기 전용 `--verify`는 삭제된 기사를 누락으로 보고합니다.
+
+Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. 아래 명령은 **저장소 루트**에서 실행합니다.
+
+1. `node scripts/migrate-legacy-articles.mjs --dry-run`으로 네트워크 연결 없이 원본 JSX, 태그, 연작, 이미지 변환, 사진 쌍 17곳 복원과 임베드를 확인합니다. 이군호 교수 인터뷰는 정적 페이지로 유지합니다.
+2. 실제 이관에는 `supabase/migrations/001_gmag_init.sql`이 적용된 프로젝트와 루트 `.env.scripts.local`이 필요합니다. `.env.scripts.example`을 참고해 URL과 운영 키를 설정합니다. 운영 키는 프론트 환경변수에 넣지 않습니다.
+3. `node --env-file=.env.scripts.local scripts/migrate-legacy-articles.mjs`는 **DB에 없는 기사와 해당 이미지만 추가**합니다. 기존 기사의 제목, 본문, 편집 JSON, 발행·초안 상태를 유지합니다. 기사 ID를 다시 조회해 연작 연결 누락도 보완합니다. 기자 프로필은 최초 생성 후 유지하며 연작은 자동 생성 ID와 구분되는 음수 ID를 사용합니다. DB와 Storage는 별도 요청으로 처리되므로 중간에 실패하면 이미 성공한 작업은 남습니다.
+4. `node --env-file=.env.scripts.local scripts/migrate-legacy-articles.mjs --verify`는 읽기 전용입니다. 기본 이관 후 검증과 마찬가지로 원본과 다른 기존 기사를 `건너뜀(수정됨)`으로 표시하고 해당 기사의 이미지 검사는 생략합니다. 기사 누락, 방금 저장한 데이터의 불일치, 연작 오류, 원본과 일치하는 기사의 이미지 오류는 실패로 처리합니다.
+5. 이관 확인 후 `g-mag/.env.local` 또는 배포 설정에 `REACT_APP_SUPABASE_URL`, `REACT_APP_SUPABASE_ANON_KEY`를 지정하고 다시 빌드합니다. 설정이 없거나 클라이언트 초기화에 실패하면 정적 기사를 사용합니다. 연결 후 조회 오류가 나면 오류를 표시합니다.
+
+**원본으로 전체 복원할 때만** `node --env-file=.env.scripts.local scripts/migrate-legacy-articles.mjs --overwrite`를 사용하세요. 대상 목록을 출력한 뒤 별도 확인 없이 기존 64편의 로컬 원본을 반영합니다. 웹 편집 내용이 사라지고 `content_json`이 `null`로 초기화되며 초안도 다시 발행됩니다. 먼저 필요한 편집 내용을 백업하세요. `--dry-run`, `--verify`, `--overwrite`는 함께 사용할 수 없습니다.
+
+`node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`는 로컬 모의 서버에서 초안 보존, 덮어쓰기, 연작 연결 복구, 사진 쌍과 인용문을 검사합니다. 64편 전체를 Tiptap JSON으로 변환하고 다시 HTML로 읽어 강조 범위, 소제목, 링크와 미디어까지 비교합니다. 운영 키가 필요하지 않습니다.
+
+## 스튜디오 임시저장과 충돌 처리
+
+브라우저 백업은 현재 기기의 기자 계정과 기사별로 구분합니다. **임시저장**을 누르면 서버에 저장되고 편집을 이어갈 수 있습니다. 자동 발행일을 사용하는 초안은 처음 발행할 때 한국 날짜로 갱신됩니다. 직접 지정한 날짜와 기존 발행일은 유지됩니다.
+
+서버에 더 최신 수정본이 있으면 이전 백업으로 덮어쓸 수 없습니다. 필요한 내용을 복사하고 새로고침한 뒤 로컬 백업을 버리면 최신 서버 본문을 열 수 있습니다.
 
 참고: [Google의 페이지 조회 측정 안내](https://developers.google.com/analytics/devguides/collection/ga4/views)
 

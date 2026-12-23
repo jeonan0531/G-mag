@@ -1,0 +1,103 @@
+.studio-top, .studio-account, .studio-item-actions, .tool-row, .studio-buttons, .preview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.studio-top { justify-content: space-between; margin-bottom: 1.75rem; }
+.backup-times { display: flex; flex-wrap: wrap; gap: .65rem 1.5rem; font-size: .9rem; }
+.backup-times time { display: block; font-weight: 700; }
+.desk .studio-top h1 { margin: 0; }
+.studio-account { margin-bottom: 1.6rem; font-size: .95rem; }
+.studio-account .reporter-avatar { width: 2.5rem; font-size: 1rem; }
+.studio-account a:last-child { margin-left: auto; }
+.studio-item {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 1.35rem 0;
+  border-top: 1px solid var(--rule);
+}
+.studio-item img, .studio-placeholder {
+  width: 100%; aspect-ratio: 8 / 5; object-fit: cover; border-radius: .4rem;
+}
+.studio-placeholder { display: grid; place-items: center; color: #517680; background: #e8eff1; font: bold 2rem Georgia, serif; }
+.studio-badge { display: inline-block; padding: .1rem .55rem; border-radius: 1rem; font-size: .76rem; font-weight: 700; color: #77501b; background: #fff1d6; }
+.studio-badge.published { color: #0e6258; background: #dff3ec; }
+.studio-item h2 { margin-top: .4rem; }
+.studio-item small, .draft-state, .editor-hint { font-size: .88rem; color: #50636a; }
+.studio-item-actions { font-size: .9rem; gap: 1rem; }
+.studio-item-actions button, .cover-field button { border: 0; background: none; padding: 0; color: #9c392d; }
+.studio-empty { text-align: center; padding: 3rem 0; background: #f6f9fa; }
+.desk.studio-editor { max-width: 920px; margin-top: 2.5rem; }
+.article-fields { border-block: 1px solid var(--rule); padding: 1.6rem 0; margin-bottom: 2rem; min-width: 0; }
+.article-fields label { display: block; min-width: 0; font-weight: 700; font-size: .92rem; }
+.article-fields-row, .cover-fields { display: grid; grid-template-columns: 2fr 1fr 1.5fr; gap: 1rem; margin: 1.2rem 0; }
+.cover-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+.article-fields input, .article-fields select, .article-chips, .tool-row input {
+  width: 100%; min-width: 0; padding: .65rem .8rem; font-size: 1rem; font-weight: 400;
+  border: 1px solid #adbec4; background: #fff; border-radius: .35rem; margin-top: .3rem; color: #172e37;
+}
+.article-fields select { min-height: 3.1rem; }
+.article-title-field input { font-size: clamp(1.25rem, 3vw, 1.7rem); letter-spacing: -.03em; font-weight: 700; }
+.cover-field { padding: 1rem; border-radius: .5rem; background: #f2f6f7; font-size: .85rem; }
+.cover-field input { font-size: .84rem; background: none; border: 0; padding: .35rem 0; }
+.cover-field img { display: block; width: 100%; max-height: 12rem; object-fit: contain; margin-top: .65rem; }
+.article-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .45rem; }
+.article-chips button {
+  background: #e0f1f1; color: #075962; border: 0; border-radius: 2rem;
+  padding: .28rem .75rem; font-size: .9rem; max-width: 100%; overflow-wrap: anywhere;
+}
+.article-chips input { margin: 0; flex: 1 1 12rem; border: 0; padding: .25rem .4rem; }
+.article-editor { border: 1px solid #adbec4; border-radius: .45rem; min-width: 0; }
+.editor-tools { position: sticky; top: 0; background: #f3f7f8; z-index: 5; padding: .65rem; border-bottom: 1px solid #dbe3e5; }
+.tool-row { gap: .28rem; }
+.tool-row + .tool-row { margin-top: .5rem; }
+.tool-row button, .studio-buttons button:not(.desk-action), .preview-bar button {
+  background: white; color: #233b45; padding: .4rem .65rem; font-weight: 600; font-size: .865rem;
+  border: 1px solid #c4d3d7; border-radius: .32rem;
+}
+.tool-row button:hover, .tool-row button[aria-pressed="true"], .studio-buttons button:not(.desk-action):hover {
+  color: #005c70; border-color: #0085a1; background: #def0f3;
+}
+.tool-row input { width: min(100%, 21rem); padding: .3rem .6rem; margin: 0; }
+.tool-row label { font-size: .9rem; }
+.studio-editor button:disabled { opacity: .5; cursor: not-allowed; }
+.article-editor .article-body { min-height: 26rem; padding: clamp(1rem, 4vw, 3rem); }
+.article-editor .article-body:focus { outline: 2px solid #0085a1; outline-offset: -1px; }
+.article-editor .article-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder); float: left; height: 0; color: #687b84; pointer-events: none;
+}
+.article-editor .article-body .ProseMirror-selectednode { outline: 2px solid #0085a1; }
+.article-editor figcaption { min-height: 1.65rem; cursor: text; }
+.article-editor .article-body figcaption:empty { display: block; }
+.article-editor figcaption:has(> br:only-child)::before {
+  content: "사진 설명을 입력하세요"; color: #687b84; pointer-events: none; position: absolute; left: 0; right: 0;
+}
+.article-editor figure { position: relative; }
+.article-editor img { cursor: pointer; }
+.article-editor .selectedCell { background: #c8ebf2; }
+.article-editor iframe { pointer-events: none; }
+.editor-footer, .preview-bar {
+  position: sticky; bottom: 0; z-index: 6; background: white;
+  padding: .9rem 0; border-top: 1px solid #dbe3e5;
+}
+.editor-footer [role="alert"] { margin-bottom: .6rem; }
+.studio-buttons { justify-content: flex-end; }
+.studio-buttons button:not(.desk-action) { padding: .7rem 1rem; font-size: .95rem; }
+.studio-buttons button.danger { color: #9c392d; margin-right: auto; }
+.preview-bar { top: 0; bottom: auto; justify-content: center; font-size: 1rem; }
+@media (max-width: 767px) {
+  .studio-item { grid-template-columns: 5rem minmax(0,1fr); gap: .8rem; }
+  .studio-item-actions { grid-column: 2; }
+  .cover-fields, .article-fields-row { grid-template-columns: minmax(0, 1fr); }
+  .desk.studio-editor { width: calc(100% - 2rem); }
+  .editor-tools { min-width: 0; padding: .4rem; }
+  .tool-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .tool-row > * { flex-shrink: 0; }
+  .tool-row button { white-space: nowrap; padding: .45rem .6rem; }
+  .tool-row input { max-width: 55vw; }
+  .studio-buttons { gap: .4rem; }
+  .studio-buttons button:not(.desk-action), .studio-buttons .desk-action { padding: .6rem; font-size: .875rem; }
+}

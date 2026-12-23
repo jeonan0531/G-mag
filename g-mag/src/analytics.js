@@ -2,6 +2,12 @@ const OPT_OUT_KEY = "gmag-ga-opt-out";
 
 let initialized = false;
 let previousPageLocation = null;
+let leftPublicPage = false;
+
+// Keep the last public referrer, but count a return from the studio as a visit.
+export function markPrivateNavigation() {
+  leftPublicPage = true;
+}
 
 // Opening the site once with ?ga=off excludes this browser; ?ga=on includes it again.
 // pagePath is null for custom events: they only read the stored choice and never re-apply ?ga=.
@@ -64,7 +70,8 @@ export function trackPageView({ pagePath, pageTitle }) {
 
   const pageLocation = new URL(pagePath, window.location.origin).href;
   // Ignore repeat effects for the current page, but allow revisits after navigation.
-  if (pageLocation === previousPageLocation) return;
+  if (!leftPublicPage && pageLocation === previousPageLocation) return;
+  leftPublicPage = false;
 
   window.gtag("event", "page_view", {
     send_to: measurementId,

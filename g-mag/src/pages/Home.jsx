@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { articleDirectory, articleUrl } from "../articlePaths";
 import { Link } from "react-router-dom";
 import PreviewPost from "./PreviewPost";
 import Title from "./Title";
 import Container from "./Container";
-import reporters from "./reporters";
+import useArticles from "../hooks/useArticles";
 import CategoryTabs from "../components/CategoryTabs";
 import { ALL, filterByCategory } from "../articleMeta";
 import { categoryHeader } from "../categoryHeader";
 import { trackEvent } from "../analytics";
 
 export default function HomePage() {
+  const { posts, loading, error } = useArticles();
   // The home tab lives in component state only; the address (and page views) stay unchanged.
   const [category, setCategory] = useState(ALL);
   const header = categoryHeader(category);
@@ -32,10 +32,10 @@ export default function HomePage() {
             <i className="fas fa-graduation-cap mr-2" aria-hidden="true"></i>
           </Link>
         </div>
-        {filterByCategory(reporters, category).slice(0, 9).map(post => (
-          <PreviewPost key={articleUrl(post)} to={articleUrl(post)} title={post.title}
-            meta={`${post.reporter} 기자 / ${post.date}`}
-            bgImg={`./${articleDirectory(post)}/`} cohort={post.cohort} />
+        {loading && <p role="status">기사를 불러오는 중입니다…</p>}
+        {error && <p role="alert">기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
+        {filterByCategory(posts, category).slice(0, 9).map(post => (
+          <PreviewPost key={post.url} post={post} />
         ))}
         <div className="col-12 d-flex justify-content-end mb-4">
           {category === ALL ? (

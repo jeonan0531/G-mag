@@ -7,12 +7,19 @@
 .article-body h3 { font-size: 1.2rem; line-height: 1.6; color: var(--article-accent); margin: 2rem 0 1rem; }
 .article-body strong { color: var(--article-accent); font-weight: 700; }
 .article-body .article-lead { font-size: 1.16rem; line-height: 1.9; }
+.article-body .article-center { text-align: center; }
 .article-body blockquote { border-left: 3px solid var(--article-accent); background: #f0f7f8; padding: 1.4rem 1.5rem; margin: 2rem 0; color: #334c54; font-style: normal; }
 .article-body blockquote p:last-child { margin-bottom: 0; }
 .article-body figure { margin: 2rem 0; }
+.article-body .article-embed { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 2rem 0; }
+.article-body .article-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.article-body img, .article-body iframe { max-width: 100%; }
 .article-body figure img { display: block; max-width: 100%; max-height: 740px; width: auto; height: auto; margin: auto; }
 .article-body figcaption, .article-body .article-caption { font-size: .875rem; line-height: 1.7; color: #56656b; margin-top: .8rem; text-align: center; }
 .article-body a { color: var(--article-accent); text-decoration: underline; }
+.article-body a mark { color: inherit; }
+.article-body figcaption:empty { display: none; }
+.article-body li > p { margin-bottom: .4rem; }
 .article-body .article-table { overflow-x: auto; margin: 2rem 0; }
 .article-body .education-table { min-width: 38rem; }
 .article-body .education-table :is(th, td) { padding: .65rem; overflow-wrap: normal; }
@@ -29,6 +36,14 @@
 @media (min-width: 768px) {
   .article-body .article-photo-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Keep the original side-by-side comparisons even on narrow screens. */
+.article-body .article-photo-row .article-photo-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.5rem, 3vw, 1.25rem);
+}
+.article-body table.article-photo-row { table-layout: fixed; min-width: 0; }
+.article-body table.article-photo-row td { padding: 0; border: 0; }
+.article-body table.article-photo-row .article-photo-pair { margin: 0; }
 .article-body .article-tip { margin-top: 2rem; padding: 1.5rem; background: #f0f7f8; }
 .article-body .article-tip h2 { margin: 0 0 .6rem; font-size: 1.15rem; }
 .article-body .article-tip p { margin: 0; }
