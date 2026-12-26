@@ -62,32 +62,48 @@ export default function StudioProfile() {
   return <main className="desk desk-narrow">
     <Link className="desk-back" to="/studio">← 스튜디오</Link>
     <h1>내 프로필 편집</h1>
-    <form className="desk-form desk-section" onSubmit={submit} onChange={() => setSaved(false)}>
-      <fieldset disabled={busy}>
-        <div className="desk-person">
-          <Avatar reporter={{ ...reporter, avatar_url: avatar }} preview={photo && preview} />
-          <div>
-            <label>프로필 사진<input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} /></label>
-            {(photo || avatar) && <button type="button" className="desk-remove" onClick={() => {
-              setAvatar(null);
-              setPhoto(null);
-              setSaved(false);
-            }}>사진 제거</button>}
+    <section className="desk-panel">
+      <h2>공개 프로필</h2>
+      <p className="desk-hint">사진과 한 줄 소개는 기자단 목록과 내 기자 페이지에, 링크와 이메일은 내 기자 페이지에 공개됩니다.</p>
+      <form className="desk-form" onSubmit={submit} onChange={() => setSaved(false)}>
+        <fieldset disabled={busy}>
+          <div className="desk-person profile-photo">
+            <Avatar reporter={{ ...reporter, avatar_url: avatar }} preview={photo && preview} />
+            <div>
+              <span className="profile-photo-title" id="profile-photo-title">프로필 사진</span>
+              <div className="profile-photo-buttons">
+                <label className="desk-action secondary compact profile-upload"><span id="profile-photo-choose">사진 선택</span>
+                  <input className="visually-hidden" type="file" aria-labelledby="profile-photo-title profile-photo-choose"
+                    accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} />
+                </label>
+                {(photo || avatar) && <button type="button" className="desk-action danger compact" onClick={() => {
+                  setAvatar(null);
+                  setPhoto(null);
+                  setSaved(false);
+                }}>사진 제거</button>}
+              </div>
+              <p className="desk-hint" aria-live="polite">{photo
+                ? "새 사진은 ‘프로필 저장’을 누르면 적용됩니다." : "JPEG, PNG, WebP 사진을 사용할 수 있습니다."}</p>
+            </div>
           </div>
-        </div>
-        <label>한 줄 소개<input name="bio" defaultValue={reporter.bio} placeholder="독자에게 나를 소개해 주세요." /></label>
-        {keys.map(key => <label key={key}>{linkLabels.get(key) || key}
-          <input name={"link-" + key} type={key === "email" ? "text" : "url"}
-            inputMode={key === "email" ? "email" : "url"}
-            defaultValue={typeof reporter.links[key] === "string" ? reporter.links[key] : ""}
-            placeholder={key === "email" ? "name@example.com" : "https://"} />
-        </label>)}
-      </fieldset>
-      {error && <div role="alert">{error}</div>}
-      {saved && <div role="status">프로필을 저장했습니다. <Link to={`/reporter/${reporter.username}`}>공개 프로필 보기 ↗</Link></div>}
-      <button disabled={busy} className="desk-action">{busy ? "처리 중…" : "프로필 저장"}</button>
-    </form>
+          <label>한 줄 소개<input name="bio" defaultValue={reporter.bio} placeholder="독자에게 나를 소개해 주세요." /></label>
+          {keys.map(key => <label key={key}>{linkLabels.get(key) || key}
+            <input name={"link-" + key} type={key === "email" ? "text" : "url"}
+              inputMode={key === "email" ? "email" : "url"}
+              defaultValue={typeof reporter.links[key] === "string" ? reporter.links[key] : ""}
+              placeholder={key === "email" ? "name@example.com" : "https://"} />
+          </label>)}
+        </fieldset>
+        {error && <div role="alert">{error}</div>}
+        {saved && <div className="desk-success" role="status">프로필을 저장했습니다. <Link to={`/reporter/${reporter.username}`}>공개 프로필 보기 ↗</Link></div>}
+        <button disabled={busy} className="desk-action">{busy ? "처리 중…" : "프로필 저장"}</button>
+      </form>
+    </section>
+    <section className="desk-panel">
+      <h2>비밀번호 변경</h2>
+      <p className="desk-hint">다음 로그인부터 새 비밀번호를 사용합니다.</p>
+      <PasswordForm />
+    </section>
     <PrivacyNotice />
-    <section className="desk-section"><h2>비밀번호 변경</h2><PasswordForm /></section>
   </main>;
 }

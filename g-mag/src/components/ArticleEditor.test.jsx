@@ -138,3 +138,152 @@ test.each(["picker", "paste", "image-only HTML", "drop"])("uploads a %s photo, e
   await waitFor(() => expect(screen.queryByAltText("사진 설명")).toBeNull());
   expect(ref.current.snapshot().content_html).not.toContain("figure");
 });
+
+describe("sticky bars", () => {
+  const viewport = window.innerHeight;
+  const heights = {};
+  let resize;
+  let observed;
+  let disconnect;
+  let footer;
+  let caretTop;
+
+  beforeEach(() => {
+    Object.assign(heights, { "editor-tools": 57, "editor-footer": 118 });
+    observed = [];
+    disconnect = jest.fn();
+    footer = createRef();
+    caretTop = 300;
+    jest.spyOn(HTMLElement.prototype, "offsetHeight", "get")
+      .mockImplementation(function offsetHeight() { return heights[this.className] || 0; });
+    const { getBoundingClientRect } = Element.prototype;
+    jest.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function rect() {
+      const height = heights[this.className];
+      if (this.className === "editor-tools") return { top: 0, bottom: height };
+      if (this.className === "editor-footer") return { top: viewport - height, bottom: viewport };
+      return getBoundingClientRect.call(this);
+    });
+    jest.spyOn(window, "scrollBy").mockImplementation(() => {});
+    window.ResizeObserver = class {
+      constructor(callback) { resize = callback; }
+      observe(element) { observed.push(element); }
+      disconnect() { disconnect(); }
+    };
+  });
+
+  afterEach(() => {
+    delete window.ResizeObserver;
+    jest.restoreAllMocks();
+  });
+
+  async function open() {
+    const view = render(<>
+      <ArticleEditor initial={{}} footer={footer} onChange={jest.fn()} onUploading={jest.fn()} reporterId="r1" />
+      <div className="editor-footer" ref={footer}><button>저장</button></div>
+      <p>빈 여백</p>
+    </>);
+    const body = await screen.findByLabelText("기사 본문");
+    jest.spyOn(body.editor.view, "coordsAtPos").mockImplementation(() => ({ top: caretTop, bottom: caretTop + 20 }));
+    resize();
+    return { ...view, body };
+  }
+  function grow(next) {
+    Object.assign(heights, next);
+    resize();
+  }
+  const conflict = { "editor-footer": 260 };
+  const aboveFooter = viewport - 118 - 30;
+
+  test("observes both bars, follows their live heights and cleans up on unmount", async () => {
+    const margins = () => ["top", "bottom"].map(side =>
+      document.documentElement.style.getPropertyValue("--editor-scroll-" + side));
+    const { unmount } = await open();
+    expect(observed).toEqual([screen.getByRole("group", { name: "본문 서식" }), footer.current]);
+    expect(margins()).toEqual(["85px", "146px"]);
+    grow({ "editor-tools": 216, "editor-footer": 260 });
+    expect(margins()).toEqual(["244px", "288px"]);
+    // The preview hides both bars without changing their real size.
+    grow({ "editor-tools": 0, "editor-footer": 0 });
+    expect(margins()).toEqual(["244px", "288px"]);
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+    expect(margins()).toEqual(["", ""]);
+  });
+
+  test("reveals a caret that the resized footer or toolbar has just covered", async () => {
+    const { body } = await open();
+    caretTop = aboveFooter;
+    fireEvent.focusIn(body);
+    grow(conflict);
+    expect(window.scrollBy).toHaveBeenLastCalledWith({ top: 260 - 118 - 10 + 28, behavior: "instant" });
+    window.scrollBy.mockClear();
+    caretTop = 100;
+    fireEvent.scroll(document);
+    grow({ "editor-tools": 216 });
+    expect(window.scrollBy).toHaveBeenLastCalledWith({ top: 100 - 216 - 28, behavior: "instant" });
+  });
+
+  test.each([
+    ["blurs to nothing", body => fireEvent.focusOut(body)],
+    ["clicks an empty margin", () => fireEvent.pointerDown(screen.getByText("빈 여백"))],
+    ["moves to another field", () => fireEvent.focusIn(screen.getByText("빈 여백"))],
+  ])("does not scroll for a resized bar after the writer %s", async (name, leave) => {
+    const { body } = await open();
+    caretTop = aboveFooter;
+    fireEvent.focusIn(body);
+    leave(body);
+    fireEvent.pointerDown(screen.getByText("저장"));
+    fireEvent.focusIn(screen.getByText("저장"));
+    grow(conflict);
+    grow({ "editor-tools": 216 });
+    expect(window.scrollBy).not.toHaveBeenCalled();
+  });
+
+  test.each([["above", -150], ["below", viewport + 20], ["under the footer", viewport - 60]])(
+    "does not bring back a caret already %s the visible text", async (name, top) => {
+      const { body } = await open();
+      fireEvent.focusIn(body);
+      caretTop = top;
+      fireEvent.scroll(document);
+      grow(conflict);
+      grow({ "editor-tools": 216 });
+      expect(window.scrollBy).not.toHaveBeenCalled();
+    }
+  );
+
+  test("reveals the first cell when inserting a table opens the context bar near the footer", async () => {
+    const { body } = await open();
+    caretTop = aboveFooter;
+    fireEvent.focusIn(body);
+    const { view } = body.editor;
+    const { updateState } = view;
+    // The new cell starts below the previous line, already behind the action bar.
+    jest.spyOn(view, "updateState").mockImplementation(function update(state) {
+      if (state.selection.$head.depth > 1) caretTop = viewport - 100;
+      return updateState.call(this, state);
+    });
+    const button = screen.getByRole("button", { name: "표 삽입" });
+    fireEvent.pointerDown(button);
+    fireEvent.focusIn(button);
+    fireEvent.pointerUp(button);
+    fireEvent.click(button);
+    expect(caretTop).toBe(viewport - 100);
+    window.scrollBy.mockClear();
+    grow({ "editor-tools": 104 });
+    expect(window.scrollBy).toHaveBeenCalledTimes(1);
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 118 - 80 + 28, behavior: "instant" });
+  });
+
+  test("still reveals the caret when a bar button blurs the body or scrolling precedes the observer", async () => {
+    const { body } = await open();
+    caretTop = aboveFooter;
+    fireEvent.focusIn(body);
+    fireEvent.pointerDown(screen.getByText("저장"));
+    fireEvent.focusOut(body);
+    fireEvent.pointerUp(screen.getByText("저장"));
+    Object.assign(heights, conflict);
+    fireEvent.scroll(document);
+    resize();
+    expect(window.scrollBy).toHaveBeenCalledTimes(1);
+  });
+});

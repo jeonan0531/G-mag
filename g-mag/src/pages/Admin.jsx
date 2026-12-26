@@ -78,16 +78,19 @@ export default function Admin() {
     <div className="desk-kicker">Redaktion / Admin</div>
     <div className="studio-top">
       <h1>매거진 관리</h1>
-      <Link to="/studio">스튜디오로 돌아가기</Link>
+      <Link className="desk-action secondary" to="/studio">스튜디오로 돌아가기</Link>
     </div>
     <div className="desk-filters" role="group" aria-label="관리 메뉴">
       {tabs.map(([id, label]) => <button key={id} disabled={busy} aria-pressed={tab === id}
         onClick={() => { setTab(id); setError(""); setNotice(""); }}>{label}</button>)}
     </div>
     <div tabIndex={-1} ref={feedback} className="admin-feedback">
-      {notice && <p role="status">{notice}</p>}
-      {error && <div role="alert">{error} <button onClick={refresh} disabled={busy}>목록 새로고침</button></div>}
-      {busy && <p role="status">처리 중…</p>}
+      {error && <div role="alert"><span>{error}</span> <button className="desk-action secondary compact" onClick={refresh}
+        disabled={busy}>목록 새로고침</button></div>}
+      {(notice || (busy && !error)) && <p className={notice ? "desk-success" : "desk-loading"} role="status">
+        {notice || "처리 중…"}
+        {notice && busy && <span className="admin-refreshing"><span>목록 갱신 중…</span></span>}
+      </p>}
     </div>
     {credentials && <Credentials result={credentials} onDismiss={() => setCredentials(null)} />}
     {data && <Panel {...data} me={reporter} busy={busy} run={run}

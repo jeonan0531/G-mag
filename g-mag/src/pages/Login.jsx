@@ -40,15 +40,20 @@ export default function Login() {
     return <Navigate replace to={target} />;
   }
   return <main className="desk desk-login">
-    <div className="desk-kicker">Redaktion</div>
-    <h1>{reporter ? "새 비밀번호 설정" : "기자 로그인"}</h1>
-    {!isSupabaseConfigured ? <p role="status">{disconnected}</p>
-      : loading ? <p role="status">로그인 확인 중…</p>
-      : reporter ? <>
-        <p>{reporter.passwordFlagPending ? "새 비밀번호를 다시 입력할 필요가 없습니다."
-          : "첫 로그인입니다. 임시 비밀번호를 변경한 뒤 스튜디오를 이용해 주세요."}</p>
-        <PasswordForm />
-      </> : <SignInForm />}
+    <section className="desk-panel desk-login-card">
+      <div className="desk-kicker">Redaktion</div>
+      <h1>{reporter ? "새 비밀번호 설정" : "기자 로그인"}</h1>
+      {!isSupabaseConfigured ? <p role="status">{disconnected}</p>
+        : loading ? <p className="desk-loading" role="status">로그인 확인 중…</p>
+        : reporter ? <>
+          <p>{reporter.passwordFlagPending ? "새 비밀번호를 다시 입력할 필요가 없습니다."
+            : "첫 로그인입니다. 임시 비밀번호를 변경한 뒤 스튜디오를 이용해 주세요."}</p>
+          <PasswordForm />
+        </> : <>
+          <p>운영진에게 발급받은 계정으로 로그인해 주세요.</p>
+          <SignInForm />
+        </>}
+    </section>
     <PrivacyNotice />
   </main>;
 }

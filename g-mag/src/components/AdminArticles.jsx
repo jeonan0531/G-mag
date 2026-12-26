@@ -22,7 +22,7 @@ export default function AdminArticles({ articles, reporters, me, busy, run }) {
   }
 
   return <>
-    <div className="admin-fields">
+    <div className="admin-fields admin-filters">
       <label>검색<input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="제목 또는 기자명" /></label>
       <label>상태<select value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">전체</option><option value="draft">임시저장</option><option value="published">발행됨</option>
@@ -33,6 +33,7 @@ export default function AdminArticles({ articles, reporters, me, busy, run }) {
       </select></label>
     </div>
     <div className="admin-heading"><strong>기사 {visible.length}편</strong></div>
+    {!visible.length && <p className="desk-empty">조건에 맞는 기사가 없습니다.</p>}
     {visible.map(post => {
       const published = post.status === "published";
       const action = published ? "임시저장 전환" : "발행";
@@ -41,17 +42,21 @@ export default function AdminArticles({ articles, reporters, me, busy, run }) {
         <div>
           <span className={"studio-badge " + post.status}>{published ? "발행됨" : "임시저장"}</span>
           <h2>{title}</h2>
-          <small>{post.author.name} · {post.cohort || "기존"} · {post.category?.name || "분야 미지정"} · {published ? "발행일" : "발행 예정일"} {post.published_at}</small>
+          <div className="admin-meta">
+            <span>{post.author.name}</span><span>{post.cohort || "기존"}</span><span>{post.category?.name || "분야 미지정"}</span>
+            <time dateTime={post.published_at}>{published ? "발행일" : "발행 예정일"} {post.published_at}</time>
+          </div>
         </div>
         <div className="studio-buttons">
-          <Link to={"/studio/edit/" + post.id}>수정</Link>
-          {published && <Link to={articleUrl({ id: post.id, legacyDirectory: post.legacy_directory ?? null })}>보기</Link>}
-          <button disabled={busy} onClick={() => {
+          {published && <Link className="desk-action secondary compact"
+            to={articleUrl({ id: post.id, legacyDirectory: post.legacy_directory ?? null })}>보기</Link>}
+          <Link className="desk-action secondary compact" to={"/studio/edit/" + post.id}>수정</Link>
+          <button className={"desk-action compact" + (published ? " secondary" : "")} disabled={busy} onClick={() => {
             if (window.confirm("‘" + title + "’ 기사에 " + action + " 작업을 진행하시겠습니까?")) {
               run(() => togglePublication(post), "기사 상태를 변경했습니다.");
             }
           }}>{action}</button>
-          <button disabled={busy} className="danger" onClick={() => remove(post)}>삭제</button>
+          <button disabled={busy} className="desk-action danger compact" onClick={() => remove(post)}>삭제</button>
         </div>
       </article>;
     })}

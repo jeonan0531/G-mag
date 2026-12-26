@@ -14,8 +14,9 @@ export function Avatar({ reporter, preview }) {
 }
 
 export function Cohorts({ reporter }) {
+  if (!reporter.cohorts?.length) return null;
   return <span className="reporter-cohorts">
-    {reporter.cohorts?.map(value => <span key={value}>{value === "기존" ? "이전 기수" : value}</span>)}
+    {reporter.cohorts.map(value => <span key={value}>{value === "기존" ? "이전 기수" : value}</span>)}
   </span>;
 }
 

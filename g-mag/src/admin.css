@@ -1,40 +1,108 @@
-.admin .studio-top a, .admin .studio-buttons a { font-size: .95rem; color: var(--accent); font-weight: 700; }
-.admin .studio-buttons { justify-content: flex-start; }
-.admin .studio-buttons button.danger { color: #922e20; margin: 0; }
-.admin button:disabled { opacity: .5; cursor: not-allowed; }
-.admin-heading, .admin-row, .admin-member {
-  display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: .85rem 1.4rem;
+/* Admin dashboard. Colours, panels, buttons and banners come from reporter.css. */
+.admin .desk-filters { padding-bottom: 0; }
+/* One banner line is always reserved, so the list stays still from "처리 중…"
+   through the saved notice to the refreshed list. Only wrapped errors grow. */
+.admin-feedback { --banner: 3.25rem; min-height: var(--banner); margin: 1rem 0 1.25rem; border-radius: var(--radius-s); }
+.admin-feedback:focus { outline: none; }
+.admin-feedback:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
+.desk .admin-feedback > [role] { display: flex; align-items: center; min-height: var(--banner); margin: 0; padding-block: .3rem; }
+.desk .admin-feedback > * + * { margin-top: .5rem; }
+.admin-refreshing { display: inline-flex; align-items: center; gap: .5rem; margin-left: auto; padding-left: 1rem; font-weight: 400; white-space: nowrap; }
+.admin-refreshing::before {
+  content: ""; width: 1em; height: 1em; border: 2px solid var(--success-rule); border-top-color: var(--success);
+  border-radius: 50%; animation: desk-spin .9s linear infinite;
+}
+.admin-feedback [role="alert"] { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.admin-feedback [role="alert"] > span { flex: 1 1 16rem; min-width: 0; }
+
+.admin-feedback [role="alert"] .desk-action { border-color: var(--danger); }
+
+.admin-heading, .admin-member {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.25rem;
 }
 .admin-heading { margin-bottom: 1.25rem; }
-.admin-row { padding: 1.45rem 0; border-top: 1px solid var(--rule); }
-.admin-row > div:first-child { flex: 1 1 24rem; min-width: 0; }
-.admin-meta, .admin-row small { color: #50636a; font-size: .9rem; }
-.admin .studio-badge { vertical-align: middle; }
-.admin article .studio-badge { margin-bottom: .5rem; }
-.admin-box {
-  width: 100%; min-width: 0; padding: clamp(1rem, 3vw, 2rem); border-radius: .6rem;
-  background: #f3f7f8; margin-bottom: 1rem;
+.admin-heading strong { font-size: 1.15rem; letter-spacing: -.02em; }
+.admin .studio-buttons { gap: .4rem; }
+
+/* List rows shared by reporters, articles and series */
+.admin-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .9rem 1.5rem;
+  padding: 1.25rem 0; border-top: 1px solid var(--rule);
 }
-.admin-box > .studio-buttons { margin-top: 1rem; justify-content: flex-end; }
-.admin-credentials { background: #e4f5ef; border-left: .25rem solid #176455; }
-.admin-credentials pre { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; font-size: .96rem; }
-.admin-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; margin-bottom: 1.35rem; }
-.admin-fields label { min-width: 0; font-size: .9rem; font-weight: 700; align-self: center; }
-.admin-fields select, .admin-fields input:not([type=checkbox]) {
-  display: block; width: 100%; border-radius: .35rem; border: 1px solid #adbec4;
-  background: white; margin-top: .3rem; padding: .65rem; font-size: 1rem; color: var(--ink);
+.admin-row:last-of-type { border-bottom: 1px solid var(--rule); }
+.admin-row > .admin-box { grid-column: 1 / -1; margin: .25rem 0 .5rem; }
+.desk .admin-row h2 { margin-bottom: .35rem; font-size: 1.15rem; }
+.admin-row .studio-buttons { flex-wrap: nowrap; }
+.admin article .studio-badge { margin-bottom: .35rem; }
+.admin-badges { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .5rem; }
+.studio-badge.neutral { background: var(--surface-soft); border-color: var(--rule); color: var(--ink-muted); }
+.studio-badge.chief { background: var(--ink); border-color: var(--ink); color: white; }
+.studio-badge.inactive { background: var(--danger-soft); border-color: var(--danger-rule); color: var(--danger); }
+.admin-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; color: var(--ink-muted); font-size: .9rem; }
+.admin-meta > * { min-width: 0; max-width: 100%; }
+.admin-meta time { white-space: nowrap; }
+
+/* Forms */
+.desk-panel.admin-box { margin-bottom: 2rem; }
+.admin-box > .studio-buttons { justify-content: flex-end; margin-top: 1.5rem; }
+.desk .admin-box > h2 { margin-bottom: .75rem; }
+.desk .admin-note { margin: 0 0 1rem; color: var(--ink-soft); font-size: .95rem; }
+.admin-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); align-items: end; gap: 1.1rem; margin-bottom: 1rem; }
+.admin-fields label { min-width: 0; margin: 0; font-size: .925rem; font-weight: 700; }
+.admin-fields select, .admin-fields input:not([type="checkbox"]) {
+  display: block; width: 100%; min-width: 0; min-height: 3rem; margin-top: .4rem; padding: .6rem .85rem;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule-control);
+  border-radius: var(--radius-s); font-size: 1rem; font-weight: 400;
 }
-.admin ol { padding-left: 1.45rem; margin: .5rem 0; }
-.admin li { padding: .4rem 0; }
-.admin-member span { flex: 1 1 16rem; }
-.admin-feedback:focus { outline: none; }
-.admin-feedback [role=status] { color: var(--accent); }
-.admin-feedback button { background: none; text-decoration: underline; color: inherit; border: none; }
+.admin-fields input::placeholder { color: #64767d; opacity: 1; }
+.admin-fields :is(select, input):hover:enabled { border-color: var(--accent); }
+.desk .admin-fields :is(select, input:not([type="checkbox"])):focus { border-color: var(--accent-bright); outline: var(--focus-ring); outline-offset: 0; }
+.admin-fields :is(select, input):disabled { background: var(--surface-sunken); color: var(--ink-muted); opacity: 1; cursor: not-allowed; }
+.admin-fields .admin-check { display: flex; align-items: center; gap: .65rem; min-height: 3rem; cursor: pointer; }
+.admin-check input { flex: none; width: 1.35rem; height: 1.35rem; margin: 0; accent-color: var(--accent); }
+.admin-filters { padding: 1.1rem 1.25rem 1.25rem; margin-bottom: 1.75rem; background: var(--surface-soft); border-radius: var(--radius); }
+
+/* One-time credentials */
+.admin-credentials { border-top-color: var(--warning); }
+.desk .admin-credentials > h2 { margin-bottom: .25rem; }
+.desk .admin-credentials .admin-note { margin-top: 1rem; }
+.admin-credentials pre {
+  margin: 1.1rem 0 0; padding: 1rem 1.2rem; background: var(--warning-soft); color: var(--ink);
+  border: 1px solid var(--warning-rule); border-radius: var(--radius-s);
+  font: 600 1rem/1.85 ui-monospace, Consolas, "Malgun Gothic", monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; user-select: all;
+}
+
+.desk .admin-credentials > [role="status"] { margin-bottom: 0; }
+
+/* Series */
+.admin ol { margin: .6rem 0 0; padding-left: 1.6rem; color: var(--ink-soft); font-size: .95rem; }
+.admin li { padding: .2rem 0; }
+.admin li::marker { color: var(--accent); font-weight: 700; }
+.admin .admin-members { color: var(--ink); }
+.admin-members > li { padding: .6rem 0; border-top: 1px solid var(--rule); }
+.admin-members > li:last-child { border-bottom: 1px solid var(--rule); }
+.admin-member > span { flex: 1 1 15rem; min-width: 0; font-weight: 600; }
+
+@media (max-width: 1199.98px) {
+  .admin-feedback { --banner: 3.5rem; }
+}
+@media (max-width: 767px) {
+  .admin-row { grid-template-columns: minmax(0, 1fr); }
+  .admin-row .studio-buttons { flex-wrap: wrap; justify-content: flex-start; }
+}
 @media (max-width: 575px) {
   .desk.admin { width: calc(100% - 2rem); }
   .admin .desk-filters { gap: .35rem; }
-  .admin .desk-filters button { padding: .55rem .72rem; font-size: .84rem; }
-  .admin .studio-buttons { gap: .5rem; }
-  .admin .studio-buttons button:not(.desk-action) { padding: .6rem .75rem; }
+  .admin .desk-filters button { padding-inline: .75rem; font-size: .85rem; }
+  .admin .studio-top .desk-action { padding-inline: .8rem; font-size: .9rem; }
+  .admin-filters { padding: 1rem; }
+  /* Only the spinner shows, so the notice keeps to one line. */
+  .admin-refreshing > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* The login address fits on one line. */
+  .admin-credentials pre { padding: .9rem 1rem; font-size: .85rem; }
+  .admin-box > .studio-buttons .desk-action { flex: 1 1 auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-refreshing::before { animation-duration: 6s; }
 }

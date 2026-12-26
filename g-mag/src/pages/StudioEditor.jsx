@@ -31,11 +31,11 @@ function Preview({ article, authorName, close }) {
     return () => window.scrollTo(0, top);
   }, []);
   return <>
-    <div className="preview-bar"><strong>미리보기</strong><button onClick={close}>편집으로 돌아가기</button></div>
+    <div className="preview-bar"><strong>미리보기</strong><span>독자에게는 이렇게 보입니다.</span><button type="button" onClick={close}>편집으로 돌아가기</button></div>
     <Title title={article.title || "제목 없는 초안"} backgroundUrl={article.cover_image_url}
       className={article.cohort ? "cohort-heading" : ""}
       subtitle={[article.cohort, authorName + " 기자", article.published_at].filter(Boolean).join(" · ")} />
-    <main className="container px-4 px-lg-5">
+    <main className="container px-4 px-lg-5 studio-preview">
       <div className="row gx-4 gx-lg-5 justify-content-center">
         <div className="col-md-10 col-lg-8 col-xl-7">
           <article className="article-body" dangerouslySetInnerHTML={{ __html: article.content_html }} />
@@ -55,9 +55,12 @@ function EditorForm({ reporter, article, initial, restored, storageKey }) {
   const [uploads, setUploads] = useState(0);
   const [preview, setPreview] = useState(null);
   const editor = useRef(null);
+  const footer = useRef(null);
   const navigate = useNavigate();
   const justCreated = state?.draftSavedAt && state.draftSavedAt === article?.updated_at;
   const label = justCreated ? "임시저장했습니다. " + formatTime(state.draftSavedAt) : published ? "발행됨" : "초안";
+  const message = uploads ? "사진 업로드 중…" : status || label;
+  const tone = uploads ? "busy" : /^(임시저장했습니다|발행됨)/.test(message) ? "saved" : status ? "pending" : "";
   const locked = busy || uploads > 0;
   const onUploading = active => setUploads(count => count + (active ? 1 : -1));
 
@@ -110,22 +113,22 @@ function EditorForm({ reporter, article, initial, restored, storageKey }) {
       <Link className="desk-back" to="/studio">← 내 기사</Link>
       <div className="studio-top">
         <h1>{article ? "기사 수정" : "새 글 쓰기"}</h1>
-        <span className="draft-state" role="status">{uploads ? "사진 업로드 중…" : status || label}</span>
+        <span className={`draft-state ${tone}`} role="status">{message}</span>
       </div>
       <ArticleMetadata value={value} change={change} reporterId={reporter.id} onUploading={onUploading} disabled={busy} />
       <h2>본문</h2>
-      <p className="editor-hint">사진을 끌어 놓거나 붙여넣을 수 있습니다. 사진 아래에 캡션을 쓰고 사진을 눌러 대체 텍스트를 편집하세요.</p>
-      <ArticleEditor ref={editor} initial={initial} reporterId={reporter.id} disabled={busy}
+      <p className="desk-hint">사진을 끌어 놓거나 붙여넣을 수 있습니다. 사진 아래에 캡션을 쓰고 사진을 눌러 대체 텍스트를 편집하세요.</p>
+      <ArticleEditor ref={editor} initial={initial} reporterId={reporter.id} disabled={busy} footer={footer}
         onChange={json => change({ content_json: json, content_html: "" })} onUploading={onUploading} />
-      <div className="editor-footer">
+      <div className="editor-footer" ref={footer}>
         {error && <div role="alert">{error}</div>}
-        {error === articleConflict && <p>현재 내용을 따로 복사한 뒤 새로고침하여 서버 수정본을 확인해 주세요.</p>}
+        {error === articleConflict && <p className="desk-hint">현재 내용을 따로 복사한 뒤 새로고침하여 서버 수정본을 확인해 주세요.</p>}
         <div className="studio-buttons">
-          {article && <button className="danger" disabled={locked} onClick={remove}>삭제</button>}
-          <button disabled={locked} onClick={() => {
+          {article && <button className="desk-action danger" disabled={locked} onClick={remove}>삭제</button>}
+          <button className="desk-action secondary" disabled={locked} onClick={() => {
             try { setPreview(snapshot()); } catch (err) { setError(requestError(err)); }
           }}>미리보기</button>
-          <button disabled={locked} onClick={() => save("draft")}>{published ? "임시저장으로 전환" : "임시저장"}</button>
+          <button className="desk-action secondary" disabled={locked} onClick={() => save("draft")}>{published ? "임시저장으로 전환" : "임시저장"}</button>
           <button className="desk-action" disabled={locked} onClick={() => save("published")}>{published ? "수정 저장" : "발행하기"}</button>
         </div>
       </div>
@@ -152,25 +155,29 @@ function LoadEditor({ reporter, id }) {
     return () => { current = false; };
   }, [id, reporterId, role]);
 
-  if (error) return <main className="desk"><p role="alert">{error}</p><Link to="/studio">내 기사로 돌아가기</Link></main>;
-  if (id && !article) return <main className="desk" role="status">기사를 불러오는 중입니다…</main>;
+  if (error) return <main className="desk"><p role="alert">{error}</p><Link className="desk-action secondary" to="/studio">내 기사로 돌아가기</Link></main>;
+  if (id && !article) return <main className="desk-status" role="status">기사를 불러오는 중입니다…</main>;
   const newer = article && backup?.baseUpdatedAt && article.updated_at !== backup.baseUpdatedAt &&
     Date.parse(article.updated_at) >= Date.parse(backup.baseUpdatedAt);
   if (backup && !restore) return <main className="desk desk-narrow">
     <div className="desk-kicker">Studio</div>
     <h1>저장하지 않은 글이 있습니다</h1>
-    {newer && <p role="alert">서버에 더 최신 수정본이 있습니다. 복구한 초안은 최신 수정본을 덮어쓸 수 없습니다.</p>}
-    {article && !backup.baseUpdatedAt && <p role="alert">이전 백업의 서버 버전을 확인할 수 없어 덮어쓰기가 제한됩니다.</p>}
-    <div className="backup-times">
-      <span>로컬 백업 <time dateTime={backup.savedAt}>{formatTime(backup.savedAt)}</time></span>
-      {newer && <span>편집 시작 당시 서버 수정 <time dateTime={backup.baseUpdatedAt}>{formatTime(backup.baseUpdatedAt)}</time></span>}
-      {article && <span>서버 수정 <time dateTime={article.updated_at}>{formatTime(article.updated_at)}</time></span>}
-    </div>
-    <p>이 브라우저에 남은 내용을 복구하시겠습니까? 버리면 로컬 초안이 삭제됩니다.</p>
-    <div className="studio-buttons">
-      <button className="desk-action" onClick={() => setRestore(true)}>로컬 임시저장 복구</button>
-      <button onClick={() => { removeDraft(storageKey); setBackup(null); }}>버리기</button>
-    </div>
+    <section className="desk-panel backup-panel">
+      {newer && <p role="alert">서버에 더 최신 수정본이 있습니다. 복구한 초안은 최신 수정본을 덮어쓸 수 없습니다.</p>}
+      {article && !backup.baseUpdatedAt && <p role="alert">이전 백업의 서버 버전을 확인할 수 없어 덮어쓰기가 제한됩니다.</p>}
+      <div className="backup-times">
+        <span className="backup-local">로컬 백업 <time dateTime={backup.savedAt}>{formatTime(backup.savedAt)}</time>
+          <b>{backup.title.trim() || "제목 없는 초안"}</b></span>
+        {newer && <span>편집 시작 당시 서버 수정 <time dateTime={backup.baseUpdatedAt}>{formatTime(backup.baseUpdatedAt)}</time></span>}
+        {article && <span>서버 수정 <time dateTime={article.updated_at}>{formatTime(article.updated_at)}</time>
+          <b>{article.title.trim() || "제목 없는 초안"}</b></span>}
+      </div>
+      <p>이 브라우저에 남은 내용을 복구하시겠습니까? 버리면 로컬 초안이 삭제됩니다.</p>
+      <div className="studio-buttons">
+        <button className="desk-action" onClick={() => setRestore(true)}>로컬 임시저장 복구</button>
+        <button className="desk-action danger" onClick={() => { removeDraft(storageKey); setBackup(null); }}>버리기</button>
+      </div>
+    </section>
   </main>;
   return <EditorForm reporter={reporter} article={article} storageKey={storageKey}
     initial={restore ? backup : initialFields(article, reporter)} restored={restore} />;

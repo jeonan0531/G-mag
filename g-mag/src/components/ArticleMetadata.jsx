@@ -4,7 +4,7 @@ import { normalizeTags } from "../lib/articleDraft";
 import { compressImage, uploadImage } from "../lib/imageUpload";
 import { requestError } from "../lib/requestError";
 
-function CoverInput({ label, url, onChange, reporterId, onUploading }) {
+function CoverInput({ id, label, hint, url, onChange, reporterId, onUploading }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function select(event) {
@@ -25,13 +25,21 @@ function CoverInput({ label, url, onChange, reporterId, onUploading }) {
     }
   }
   return <div className="cover-field">
-    <label>{label}
-      {url && <img src={url} alt={label + " 미리보기"} />}
-      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={select} />
-    </label>
+    <div className="cover-field-frame">
+      {url ? <img src={url} alt={label + " 미리보기"} /> : <span aria-hidden="true">등록된 사진 없음</span>}
+    </div>
+    <strong id={id + "-label"}>{label}</strong>
+    <p className="desk-hint">{hint}</p>
+    <div className="cover-field-actions">
+      <label className="desk-action secondary compact cover-upload"><span id={id + "-choose"}>{url ? "사진 변경" : "사진 선택"}</span>
+        <input className="visually-hidden" type="file" aria-labelledby={`${id}-label ${id}-choose`}
+          accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={select} />
+      </label>
+      {url && <button type="button" className="desk-action danger compact" aria-label={label + " 제거"}
+        disabled={busy} onClick={() => onChange("")}>제거</button>}
+    </div>
     {busy && <div role="status">사진 업로드 중…</div>}
     {error && <div role="alert">{error}</div>}
-    {url && <button type="button" disabled={busy} onClick={() => onChange("")}>{label} 제거</button>}
   </div>;
 }
 
@@ -39,7 +47,7 @@ export default function ArticleMetadata({ value, change, reporterId, onUploading
   function commitTags(text) {
     change({ tags: normalizeTags([...value.tags, text]), tagInput: "" });
   }
-  return <fieldset className="article-fields" disabled={disabled}>
+  return <fieldset className="article-fields desk-panel" aria-label="기사 정보" disabled={disabled}>
     <label className="article-title-field">제목
       <input value={value.title} onChange={e => change({ title: e.target.value })} placeholder="기사 제목을 입력하세요" />
     </label>
@@ -73,9 +81,9 @@ export default function ArticleMetadata({ value, change, reporterId, onUploading
       {value.tags.length > 5 && <div role="alert">태그는 최대 5개입니다. 불필요한 태그를 삭제해 주세요.</div>}
     </div>
     <div className="cover-fields">
-      <CoverInput label="대표 배경 이미지" reporterId={reporterId} url={value.cover_image_url}
+      <CoverInput id="article-cover" label="대표 배경 이미지" hint="기사 맨 위 배경에 쓰입니다." reporterId={reporterId} url={value.cover_image_url}
         onUploading={onUploading} onChange={url => change({ cover_image_url: url })} />
-      <CoverInput label="카드 미리보기 이미지 (선택)" reporterId={reporterId} url={value.thumbnail_image_url}
+      <CoverInput id="article-thumbnail" label="카드 미리보기 이미지 (선택)" hint="비워 두면 대표 배경 이미지를 씁니다." reporterId={reporterId} url={value.thumbnail_image_url}
         onUploading={onUploading} onChange={url => change({ thumbnail_image_url: url || null })} />
     </div>
   </fieldset>;

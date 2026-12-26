@@ -55,20 +55,27 @@ export default function Studio() {
     </div>
     <div className="studio-account">
       <Avatar reporter={reporter} />
-      <Link to={`/reporter/${reporter.username}`}>{reporter.name} 기자</Link>
-      <Cohorts reporter={reporter} />
-      {reporter.role === "admin" && <Link to="/admin">관리</Link>}
-      <Link to="/studio/profile">내 프로필 편집</Link>
+      <div className="studio-account-name">
+        <Link to={`/reporter/${reporter.username}`}>{reporter.name} 기자</Link>
+        <Cohorts reporter={reporter} />
+      </div>
+      <div className="studio-account-links">
+        {reporter.role === "admin" && <Link className="desk-action secondary compact" to="/admin">관리</Link>}
+        <Link className="desk-action secondary compact" to="/studio/profile">내 프로필 편집</Link>
+      </div>
     </div>
     {error && <p role="alert">{error}</p>}
-    {notice && <p role="status">{notice}</p>}
-    {!posts && !error && <p role="status">기사를 불러오는 중입니다…</p>}
+    {notice && <p className="desk-success" role="status">{notice}</p>}
+    {!posts && !error && <p className="desk-loading" role="status">기사를 불러오는 중입니다…</p>}
     {posts && <>
       <div className="desk-filters" role="group" aria-label="기사 상태">
         {filters.map(([key, label]) => <button key={key} aria-pressed={filter === key}
           onClick={() => setFilter(key)}>{label} {matching(key).length}</button>)}
       </div>
-      {!visible.length && <p className="studio-empty">해당하는 기사가 없습니다.</p>}
+      {!posts.length ? <div className="desk-empty">
+        <p><strong>해당하는 기사가 없습니다.</strong>서버에 임시저장한 초안과 발행한 기사가 여기에 표시됩니다.</p>
+        <Link className="desk-action secondary" to="/studio/write">첫 기사 쓰기</Link>
+      </div> : !visible.length && <p className="desk-empty">해당하는 기사가 없습니다.</p>}
       {visible.map(post => {
         const image = post.thumbnail_image_url || post.cover_image_url;
         const published = post.status === "published";
@@ -78,12 +85,12 @@ export default function Studio() {
           <div>
             <span className={`studio-badge ${post.status}`}>{published ? "발행됨" : "임시저장"}</span>
             <h2>{post.title.trim() || "제목 없는 초안"}</h2>
-            <small>{CATEGORIES.find(c => c.id === post.category_id)?.name || "분야 미지정"} · {published ? "발행일" : "발행 예정일"} {post.published_at}</small>
+            <small>{CATEGORIES.find(c => c.id === post.category_id)?.name || "분야 미지정"} · <time dateTime={post.published_at}>{published ? "발행일" : "발행 예정일"} {post.published_at}</time></small>
           </div>
           <div className="studio-item-actions">
-            {published && <Link to={url}>보기</Link>}
-            <Link to={`/studio/edit/${post.id}`}>수정</Link>
-            <button disabled={deleting !== null} onClick={() => remove(post)}>삭제</button>
+            {published && <Link className="desk-action secondary compact" to={url}>보기</Link>}
+            <Link className="desk-action secondary compact" to={`/studio/edit/${post.id}`}>수정</Link>
+            <button className="desk-action danger compact" disabled={deleting !== null} onClick={() => remove(post)}>삭제</button>
           </div>
         </article>;
       })}

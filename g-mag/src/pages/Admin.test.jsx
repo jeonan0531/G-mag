@@ -199,3 +199,62 @@ test("reorders legacy series and creates a series with published posts only", as
   await ready();
   expect(service.deleteSeries).toHaveBeenCalledWith(-1);
 });
+
+test("one status line covers saving, refreshing and the saved notice", async () => {
+  openAdmin();
+  expect(screen.getByRole("status").textContent).toBe("처리 중…");
+  await ready();
+  expect(screen.queryByRole("status")).toBeNull();
+  click("전체 기사 관리");
+  let finish;
+  service.fetchAllSeriesForAdmin.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+  click("발행");
+  await screen.findByText("기사 상태를 변경했습니다.");
+  expect(screen.getAllByRole("status")).toHaveLength(1);
+  expect(screen.getByRole("status").textContent).toContain("목록 갱신 중…");
+  expect(document.activeElement).toBe(screen.getByRole("status").parentElement);
+  finish([]);
+  await ready();
+  expect(screen.getByRole("status").textContent).toBe("기사 상태를 변경했습니다.");
+});
+
+test("account forms take focus and return it to their button on cancel", async () => {
+  openAdmin();
+  await ready();
+  const openers = [
+    [() => button("+ 새 기자 발급"), "아이디"], [() => button("계정 연결"), "아이디"],
+    [() => screen.getAllByRole("button", { name: "정보 수정" })[1], "이름"],
+  ];
+  for (const [opener, field] of openers) {
+    fireEvent.click(opener());
+    expect(document.activeElement).toBe(screen.getByLabelText(field));
+    click("취소");
+    expect(document.activeElement).toBe(opener());
+  }
+});
+
+test("series editing keeps focus on the moved article, the next row and the opening button", async () => {
+  service.fetchAllArticlesForAdmin.mockResolvedValue([2, 4, 5].map(id => ({ ...post, id, title: "기사" + id })));
+  service.fetchAllSeriesForAdmin.mockResolvedValue([{ id: 7, title: "연작", articleIds: [2, 4, 5] }]);
+  openAdmin();
+  await ready();
+  click("연작 관리");
+  click("연작 수정");
+  expect(document.activeElement).toBe(screen.getByLabelText("연작 제목"));
+  const row = title => within(screen.getAllByRole("listitem").find(node => node.textContent.includes(title)));
+  const press = (title, name) => fireEvent.click(row(title).getByRole("button", { name }));
+  press("기사5", "위");
+  expect(document.activeElement).toBe(row("기사5").getByRole("button", { name: "위" }));
+  press("기사5", "위");
+  expect(document.activeElement).toBe(row("기사5").getByRole("button", { name: "아래" }));
+  press("기사5", "제거");
+  expect(document.activeElement).toBe(row("기사2").getByRole("button", { name: "제거" }));
+  press("기사2", "제거");
+  press("기사4", "제거");
+  expect(document.activeElement).toBe(screen.getByLabelText("발행 기사 추가"));
+  click("취소");
+  expect(document.activeElement).toBe(button("연작 수정"));
+  click("+ 새 연작 만들기");
+  click("취소");
+  expect(document.activeElement).toBe(button("+ 새 연작 만들기"));
+});

@@ -16,7 +16,8 @@ export default function Reporters() {
   return <main className="desk">
     <div className="desk-kicker">Redaktion</div>
     <h1>젊은 매거진 기자단</h1>
-    {loading ? <p role="status">기자단을 불러오는 중입니다…</p>
+    <p className="desk-lead">충남대학교 독어독문학과 웹매거진 「젊은(German) 매거진」을 만드는 기자들입니다.</p>
+    {loading ? <p className="desk-loading" role="status">기자단을 불러오는 중입니다…</p>
       : error ? <p role="alert">기자 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
       : <>
         <div className="desk-filters" role="group" aria-label="활동 기수">

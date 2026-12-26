@@ -36,7 +36,7 @@ export default function PasswordForm() {
       <label>새 비밀번호 확인<input required minLength={8} autoComplete="new-password" type="password" name="confirm" /></label>
     </>}
     {error && <div role="alert">{error}</div>}
-    {saved && <div role="status">비밀번호를 변경했습니다.</div>}
+    {saved && <div className="desk-success" role="status">비밀번호를 변경했습니다.</div>}
     <button disabled={busy} className="desk-action">{busy ? "처리 중…" : retry ? "상태 저장 다시 시도" : "비밀번호 변경"}</button>
   </form>;
 }
