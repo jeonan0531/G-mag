@@ -23,6 +23,7 @@ Run `cd g-mag` first (Node 22+, see `g-mag/.nvmrc`); the root lockfile is unused
 - `npm test`: run tests in watch mode.
 - `$env:CI='true'; npm test` (PowerShell) or `npm test -- --watchAll=false`: run Jest tests once.
 - `npm test -- --watchAll=false articlePaths`: run matching tests only.
+- Inside hidden-folder worktrees (such as `.paseo`), CRA's default Jest glob may report `No tests found`; run `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'` instead.
 - From repo root (Node 22+): `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs scripts/gmag-admin.test.mjs`.
 
 ## Coding Style & Naming Conventions

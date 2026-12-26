@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 개발 서버: `npm start` / 빌드: `npm run build` (ESLint는 CRA 내장, 별도 lint 스크립트 없음)
 - `npm test`는 기본이 watch 모드라 멈춰 있습니다. 한 번만 실행하려면 PowerShell에서 `$env:CI='true'; npm test`
 - 단일 테스트 파일: `$env:CI='true'; npm test -- articlePaths` (파일명 일부로 매칭)
+- Paseo worktree 등 숨김 폴더(`.paseo`) 하위 경로에서는 CRA 기본 `npm test`가 테스트를 찾지 못할 수 있습니다(`No tests found`). 이 경우 `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'`를 사용하세요.
 - 루트 운영·회귀 테스트(Node 22+):
   - `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
   - `node --test scripts/gmag-admin.test.mjs`
