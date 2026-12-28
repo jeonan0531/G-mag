@@ -9,8 +9,9 @@
 - `g-mag/src/contexts/`, `hooks/`, `lib/`, `services/`: auth state, data fetching/CRUD services (`articles`, `reporters`, `admin`), Supabase client, HTML sanitization (`sanitizeHtml`), safe URL validation (`safeLinks`), WebP image compression/upload (`imageUpload`), and Tiptap extensions.
 - `g-mag/src/styles.css`, `article.css`, `reporter.css`, `studio.css`, `admin.css`: theme, article, reporter, studio, and admin styles.
 - `g-mag/public/`: static assets and the HTML shell. Tests sit beside source files.
-- `supabase/`: PostgreSQL/RLS/Storage migration (`migrations/001_gmag_init.sql`), function config (`config.toml`), and `functions/gmag-admin/` Edge Function.
-- `scripts/`: operator CLI (`manage-reporter.mjs`), legacy migration script (`migrate-legacy-articles.mjs`), and Node.js regression tests.
+- `supabase/`: PostgreSQL/RLS/Storage migrations (`migrations/001_gmag_init.sql`, additive security audit migration `migrations/002_gmag_audit_logs.sql`), function config (`config.toml`), and `functions/gmag-admin/` Edge Function.
+- `scripts/`: operator CLI (`manage-reporter.mjs`), legacy migration script (`migrate-legacy-articles.mjs`), Telegram/GA4/security monitoring & reporting scripts (`scripts/monitoring/`), and Node.js regression tests.
+- `.github/workflows/`: scheduled GitHub Actions for daily Telegram briefing (`daily-monitor.yml`) and weekly summary + HTML dashboard report (`weekly-report.yml`).
 - `docs/`: proposed designs and analytics reports; these are not finalized requirements.
 
 ## Build, Test, and Development Commands
@@ -24,7 +25,7 @@ Run `cd g-mag` first (Node 22+, see `g-mag/.nvmrc`); the root lockfile is unused
 - `$env:CI='true'; npm test` (PowerShell) or `npm test -- --watchAll=false`: run Jest tests once.
 - `npm test -- --watchAll=false articlePaths`: run matching tests only.
 - Inside hidden-folder worktrees (such as `.paseo`), CRA's default Jest glob may report `No tests found`; run `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'` instead.
-- From repo root (Node 22+): `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs scripts/gmag-admin.test.mjs`.
+- From repo root (Node 22+): `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs scripts/gmag-admin.test.mjs scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`.
 
 ## Coding Style & Naming Conventions
 
@@ -33,7 +34,7 @@ Follow surrounding code; newer JavaScript/JSX uses two-space indentation, double
 ## Backend, Security & Routing Rules
 
 - **Shared Supabase project**: Keep all database objects prefixed with `gmag_` and Storage buckets prefixed with `gmag-`. Never relax `AS RESTRICTIVE` Storage guards or RLS checks verifying active `gmag_reporters` membership.
-- **Secrets**: Only `REACT_APP_SUPABASE_URL` and the publishable key (`sb_publishable_...`) may appear in frontend code or `.env.production`. Never commit `.env.local`, `.env.scripts.local`, or `sb_secret_...` keys.
+- **Secrets**: Only `REACT_APP_SUPABASE_URL` and the publishable key (`sb_publishable_...`) may appear in frontend code or `.env.production`. Never commit `.env.local`, `.env.scripts.local`, `sb_secret_...` keys, Google service account JSON files, or Telegram/Gemini tokens. Keep public GitHub Actions logs free of usernames, article titles, report bodies, and credentials.
 - **URL compatibility**: Preserve existing public URLs (`/post/:name/:id`, `/post/:cohort/:name/:id`) alongside new numeric article URLs (`/post/:id`), `/reporters`, and `/reporter/:username` via `articlePaths.js`.
 - **Analytics**: Keep `/login`, `/studio*`, `/admin*`, and 404 routes excluded from GA4 `page_view` tracking in `AnalyticsTracker.jsx`.
 - **Production data**: The 64 legacy articles are already migrated to Supabase. Do not re-run `001_gmag_init.sql` or `scripts/migrate-legacy-articles.mjs` against production after web edits/deletions. Consult `CLAUDE.md` and `g-mag/README.md` for full operational details.

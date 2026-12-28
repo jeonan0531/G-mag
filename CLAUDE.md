@@ -15,6 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 루트 운영·회귀 테스트(Node 22+):
   - `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
   - `node --test scripts/gmag-admin.test.mjs`
+  - `node --test scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`
 
 ## 백엔드 & 데이터 구조 (Supabase 공유 프로젝트)
 
@@ -31,8 +32,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 첫 로그인(`must_change_password = true`) 시 비밀번호 변경을 화면에서 강제
 - **어드민 Edge Function (`supabase/functions/gmag-admin/`, `supabase/config.toml`)**:
   - `verify_jwt = false`로 두고 함수 내부에서 `auth.getUser(jwt)`와 DB 활성 운영진(`role = 'admin'`) 여부를 매 요청 검증
-  - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter` (자가 잠금 및 마지막 운영진 보호 포함, Supabase REST API만 사용)
+  - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter` (자가 잠금 및 마지막 운영진 보호, 비인가 접근·민감 작업 감사 로깅 포함, Supabase REST API만 사용)
   - 배포 절차 및 CLI 명령은 `g-mag/README.md` 참고
+- **보안 감사 로그 & 운영 모니터링 (`supabase/migrations/002_gmag_audit_logs.sql`, `scripts/monitoring/`, `.github/workflows/`)**:
+  - `002_gmag_audit_logs.sql`: `gmag_audit_logs` 테이블(RLS: 활성 운영진 SELECT만, `service_role` SELECT/INSERT만), `gmag_reporters`/`gmag_articles` 변경 트리거, `@gmag.local` 전용 `gmag_security_summary`·`gmag_prune_audit_logs`(180일 보관 정리) RPC 추가 (`001`은 재실행 금지, `002`만 1회 추가 적용)
+  - `scripts/monitoring/`: Node 22 내장 모듈 전용(외부 의존성 0) 일일 브리핑(`daily-monitor.mjs`), 주간 리포트+독립 HTML 대시보드 첨부(`weekly-report.mjs`, `weeklyHtmlReport.mjs`), GA4 Data API(`ga4.mjs`), 사이트 헬스체크(`healthCheck.mjs`), 보안 점검(`securityCheck.mjs`), Gemini 선택/규칙 기반 개선 제안(`advisor.mjs`), 텔레그램 발송(`telegram.mjs`)
+  - GitHub Actions(`.github/workflows/daily-monitor.yml`, `weekly-report.yml`): 매일 09:17 KST 일일 브리핑(최근 26시간 보안 조회), 매주 월요일 09:23 KST 주간 리포트+HTML 첨부 발송. 공개 저장소 CI 로그에 기사 제목·아이디·본문·비밀값 출력 금지
 
 ## 프론트엔드 라우트 & 기사/기자 흐름
 
