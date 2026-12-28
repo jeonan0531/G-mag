@@ -39,6 +39,16 @@ const auth = {
 
 // Each simulated REST request commits independently. Hooks force specific races.
 function from(table, hooks = {}) {
+  if (table === "gmag_audit_logs") {
+    return {
+      async insert(entry) {
+        const names = Object.keys(entry);
+        const params = names.map((_, index) => "$" + (index + 1));
+        await rows("insert into gmag_audit_logs (" + names + ") values (" + params + ")", Object.values(entry));
+        return { error: null };
+      },
+    };
+  }
   assert.equal(table, "gmag_reporters");
   let operation = "select * from gmag_reporters";
   const filters = [];
@@ -94,6 +104,8 @@ function from(table, hooks = {}) {
   };
 }
 const handler = createHandler({ auth, from }, "https://extra.example");
+const latestAudit = async (event) => (await rows(
+  "select * from gmag_audit_logs where event_type=$1 order by id desc limit 1", [event]))[0];
 
 async function post(input, status, jwt = ids.chief, handle = handler) {
   const response = await handle(new Request("https://local/", {
@@ -126,8 +138,178 @@ before(async () => {
       [user.id, name === "legacy" ? null : user.id, name,
         ["chief", "inactive"].includes(name) ? "admin" : "reporter", name !== "inactive"]);
   }
+  // Match an existing 001 installation with reporters already present and default service grants.
+  await db.exec("alter default privileges in schema public grant all on tables to service_role");
+  await db.exec(await readFile(new URL("../supabase/migrations/002_gmag_audit_logs.sql", import.meta.url), "utf8"));
 });
 after(() => db.close());
+
+async function asRole(role, id = "") {
+  await db.exec("reset role; set role " + role + "; set request.jwt.claim.sub='" + id + "'");
+}
+
+test("002 restricts audit reads to admins, direct writes and RPCs to service_role", async () => {
+  try {
+    await asRole("service_role");
+    await rows("insert into gmag_audit_logs(event_type) values ('test.access')");
+    assert.equal((await rows("select * from gmag_audit_logs")).length, 1);
+    for (const sql of ["update gmag_audit_logs set severity='warn'", "delete from gmag_audit_logs",
+      "truncate gmag_audit_logs"]) {
+      await assert.rejects(rows(sql), { code: "42501" });
+    }
+    for (const [role, user] of [["anon"], ["authenticated", ids.writer], ["authenticated", ids.chief]]) {
+      await asRole(role, user);
+      const read = rows("select event_type from gmag_audit_logs");
+      if (role === "anon") await assert.rejects(read, { code: "42501" });
+      else assert.equal((await read).length, user === ids.chief ? 1 : 0);
+      for (const sql of [
+        "insert into gmag_audit_logs(event_type) values ('forged')",
+        "delete from gmag_audit_logs", "update gmag_audit_logs set severity='info'",
+        "select gmag_security_summary()", "select gmag_prune_audit_logs()",
+      ]) await assert.rejects(rows(sql), { code: "42501" });
+    }
+  } finally {
+    await asRole("postgres");
+    await rows("delete from gmag_audit_logs where event_type='test.access'");
+  }
+});
+
+test("002 audits admin inserts, deletions, account linking, replacement and unlinking", async () => {
+  try {
+    await asRole("service_role");
+    await rows("insert into gmag_reporters(username,name,role) values ('extra','추가','admin'),('member','일반','reporter')");
+    await rows("update gmag_reporters set auth_user_id=$1 where username='extra'", [ids.outside]);
+    await rows("update gmag_reporters set auth_user_id=$1 where username='extra'", [ids.legacy]);
+    await rows("update gmag_reporters set auth_user_id=null where username='extra'");
+    await rows("update gmag_reporters set auth_user_id=$1 where username='member'", [ids.outside]);
+    await rows("delete from gmag_reporters where username='member'");
+    await rows("delete from gmag_reporters where username='extra'");
+    const events = await rows("select event_type,severity,meta from gmag_audit_logs order by id");
+    const admin = { username: "extra", role: "admin" };
+    const reporter = { username: "member", role: "reporter" };
+    assert.deepEqual(events.map(e => [e.event_type, e.severity, e.meta]), [
+      ["reporter.admin_created", "critical", { ...admin, is_active: true }],
+      ["reporter.auth_user_linked", "critical", admin],
+      ["reporter.auth_user_changed", "critical", { ...admin, unlinked: false }],
+      ["reporter.auth_user_changed", "critical", { ...admin, unlinked: true }],
+      ["reporter.auth_user_linked", "info", reporter],
+      ["reporter.deleted", "warn", { ...reporter, had_auth_user: true }],
+      ["reporter.deleted", "critical", { ...admin, had_auth_user: false }],
+    ]);
+    const [{ counts }] = await rows("select gmag_security_summary()->'audit_counts' as counts");
+    assert.equal(counts.by_event["reporter.deleted"], 2);
+    assert.deepEqual(counts.critical_by_event, {
+      "reporter.admin_created": 1, "reporter.auth_user_changed": 2,
+      "reporter.auth_user_linked": 1, "reporter.deleted": 1,
+    });
+  } finally {
+    await asRole("postgres");
+    await rows("delete from gmag_reporters where username in ('extra','member')");
+    await rows("delete from gmag_audit_logs");
+  }
+});
+
+test("002 audits direct permission and article changes even without a valid auth claim", async () => {
+  try {
+    await asRole("authenticated", ids.chief);
+    await rows("update gmag_reporters set role='admin',is_active=false where id=$1", [ids.writer]);
+    await asRole("service_role");
+    await rows("update gmag_reporters set role='reporter',is_active=true where id=$1", [ids.writer]);
+    await rows("update gmag_reporters set role=role where id=$1", [ids.writer]);
+    await rows(`insert into gmag_articles(id,reporter_id,title,category_id,cover_image_url,content_html,tags)
+      values (900,$1,repeat('가',150),'life','cover','본문','{test}')`, [ids.writer]);
+    await rows("update gmag_articles set status='published' where id=900");
+    await rows("delete from gmag_articles where id=900");
+    const events = await rows("select * from gmag_audit_logs order by id");
+    assert.deepEqual(events.map(e => e.event_type), [
+      "reporter.role_changed", "reporter.active_changed", "reporter.role_changed", "reporter.active_changed",
+      "article.status_changed", "article.published_deleted",
+    ]);
+    assert.deepEqual(events.map(e => e.severity), ["critical", "warn", "critical", "warn", "info", "warn"]);
+    assert.equal(events[0].actor_auth_id, ids.chief);
+    assert.equal(events[0].actor_reporter_id, ids.chief);
+    assert.equal(events[0].target_id, ids.writer);
+    assert.equal(events[2].actor_auth_id, null);
+    assert.deepEqual(events[0].meta, { username: "writer", old_role: "reporter", new_role: "admin" });
+    assert.deepEqual(events[1].meta, { username: "writer", old_active: true, new_active: false });
+    assert.equal(events[4].meta.new_status, "published");
+    assert.deepEqual(events[5].meta, { title: "가".repeat(120), reporter_id: ids.writer, status: "published" });
+    await rows("insert into gmag_articles(id,reporter_id,title) values (901,$1,'서버 192.0.2.1')", [ids.writer]);
+    await rows("delete from gmag_articles where id=901");
+    const draft = await latestAudit("article.draft_deleted");
+    assert.equal(draft.severity, "info");
+    assert.equal(draft.meta.title, "[redacted]");
+  } finally {
+    await asRole("postgres");
+    await rows("delete from gmag_audit_logs");
+  }
+});
+
+test("002 scopes Auth counts to exact local accounts and tolerates absent or incompatible sources", async () => {
+  const summary = async () => (await rows("select gmag_security_summary() as result"))[0].result;
+  try {
+    await asRole("service_role");
+    const unavailable = (await summary()).auth_events;
+    assert.equal(unavailable.source_available, false);
+    assert.equal(unavailable.failed_login_supported, false);
+    assert.ok(!("login_failed" in unavailable));
+    await rows(`insert into gmag_audit_logs(event_type,severity)
+      select 'event.' || n, 'warn' from generate_series(1,21) n`);
+    await rows(`insert into gmag_audit_logs(event_type,severity,created_at)
+      values ('expired','critical',now()-interval '25 hours'), ('new','info',now())`);
+    await asRole("postgres");
+    await db.exec("create table auth.audit_log_entries(created_at timestamptz default now(), payload jsonb)");
+    for (const [actor, action] of [
+      ["chief@gmag.local", "login"], ["writer@GMAG.LOCAL", "user_modified"],
+      ["writer@gmag.local", "user_recovery_requested"],
+      ["chief@gmag.local", "user_updated_password"], ["writer@gmag.local", "token_revoked"],
+      ["writer@gmag.local", "logout"], ["other@example.com", "login"],
+      ["chief@gmag.local.invalid", "login"], ["x@other@gmag.local", "login"],
+    ]) {
+      await rows("insert into auth.audit_log_entries(payload) values ($1)", [
+        { actor_username: actor, action, traits: { note: "chief@gmag.local" } },
+      ]);
+    }
+    await rows("insert into auth.audit_log_entries values (now() - interval '2 days', $1)",
+      [{ actor_username: "chief@gmag.local", action: "login" }]);
+    await asRole("service_role");
+    const result = await summary();
+    assert.deepEqual(result.auth_events, {
+      source_available: true, failed_login_supported: false, login_success: 1,
+      password_or_profile_updated: 2, token_revoked: 1, recovery_requested: 1, other_events: 1,
+    });
+    assert.doesNotMatch(JSON.stringify(result), /@/);
+    assert.equal(result.inventory.active_admins, 1);
+    assert.equal(result.inventory.total_reporters, 4);
+    assert.equal(result.audit_counts.by_event.expired, undefined);
+    assert.equal(result.audit_counts.by_event.new, 1);
+    assert.deepEqual(result.audit_counts.critical_by_event, {});
+    assert.deepEqual(result.audit_counts.by_severity, { info: 1, warn: 21, critical: 0 });
+    assert.equal(result.audit_counts.total, 22);
+    assert.equal(result.recent_alerts.length, 20);
+    assert.equal(result.recent_alerts[0].event_type, "event.21");
+    await asRole("postgres");
+    await rows("alter table auth.audit_log_entries rename column payload to obsolete");
+    await asRole("service_role");
+    assert.equal((await summary()).auth_events.source_available, false);
+  } finally {
+    await asRole("postgres");
+    await rows("drop table if exists auth.audit_log_entries");
+    await rows("delete from gmag_audit_logs");
+  }
+});
+
+test("002 prune enforces 30 days and only removes expired entries", async () => {
+  try {
+    await asRole("service_role");
+    await rows("insert into gmag_audit_logs(event_type,created_at) values ('old',now()-interval '181 days')");
+    await assert.rejects(rows("select gmag_prune_audit_logs(29)"), { code: "22023" });
+    assert.deepEqual(await rows("select gmag_prune_audit_logs() as n"), [{ n: 1 }]);
+    assert.deepEqual(await rows("select gmag_prune_audit_logs(30) as n"), [{ n: 0 }]);
+  } finally {
+    await asRole("postgres");
+  }
+});
 
 test("preflight uses exact origins and rejects lookalikes", async () => {
   for (const origin of ["https://g-mag.netlify.app", "http://localhost:3000", "https://extra.example"]) {
@@ -140,18 +322,95 @@ test("preflight uses exact origins and rejects lookalikes", async () => {
   }));
   assert.equal(denied.status, 403);
   assert.equal(denied.headers.has("access-control-allow-origin"), false);
+  const entry = await latestAudit("admin.origin_blocked");
+  assert.equal(entry.status_code, 403);
+  assert.deepEqual(entry.meta, { origin_host: "g-mag.netlify.app.attacker.example" });
+  const host = "abc.".repeat(62) + "local";
+  for (const name of [host, host + "x"]) {
+    await handler(new Request("https://local/", { headers: { origin: "https://" + name } }));
+    const blocked = await latestAudit("admin.origin_blocked");
+    assert.equal(blocked.meta.origin_host, name.length === 253 ? name : null);
+  }
+  for (const origin of ["https://192.0.2.1", "http://[::1]", "https://name:secret@example.org/?token=secret"]) {
+    await handler(new Request("https://local/", { headers: { origin } }));
+    assert.doesNotMatch(JSON.stringify((await latestAudit("admin.origin_blocked")).meta), /192\.0|::1|secret/);
+  }
 });
 
 test("missing/invalid JWT, ordinary reporter, inactive admin, other app and temporary password", async () => {
   for (const jwt of ["", "invalid"]) await post({}, 401, jwt);
+  const denied = await rows(`select event_type,severity,status_code,meta from gmag_audit_logs
+    where event_type in ('admin.auth_missing','admin.auth_failed') order by id`);
+  assert.deepEqual(denied, [
+    { event_type: "admin.auth_missing", severity: "info", status_code: 401, meta: { stage: "read_authorization" } },
+    { event_type: "admin.auth_failed", severity: "warn", status_code: 401, meta: { stage: "verify_user" } },
+  ]);
   for (const jwt of [ids.writer, ids.inactive, ids.outside]) await post({}, 403, jwt);
+  const forbidden = await latestAudit("admin.forbidden");
+  assert.equal(forbidden.actor_auth_id, ids.outside);
+  assert.equal(forbidden.severity, "critical");
+  assert.deepEqual(forbidden.meta, { reason: "not_active_admin" });
   await rows("update gmag_reporters set must_change_password=true where id=$1", [ids.chief]);
   await post({}, 403);
   await rows("update gmag_reporters set must_change_password=false where id=$1", [ids.chief]);
+  const blocked = await latestAudit("admin.forbidden");
+  assert.equal(blocked.actor_reporter_id, ids.chief);
+  assert.equal(blocked.severity, "warn");
+  assert.deepEqual(blocked.meta, { reason: "must_change_password" });
+  const [{ counts }] = await rows("select gmag_security_summary()->'audit_counts' as counts");
+  assert.equal(counts.by_event["admin.forbidden"], 4);
+  assert.equal(counts.critical_by_event["admin.forbidden"], 3);
+});
+
+test("failed audit writes do not interrupt valid requests or expose SDK errors", async t => {
+  const log = t.mock.method(console, "error", () => {});
+  for (const throws of [true, false]) {
+    const handle = createHandler({ auth, from: table => table !== "gmag_audit_logs" ? from(table) : {
+      async insert() {
+        const error = new Error("secret");
+        if (throws) throw error;
+        return { error };
+      },
+    } });
+    await post({ action: "update_reporter", reporterId: ids.chief, name: "chief" }, 200, ids.chief, handle);
+  }
+  assert.equal(log.mock.callCount(), 2);
+  for (const call of log.mock.calls) {
+    assert.deepEqual(call.arguments, ["gmag-admin", { stage: "write_audit_log" }]);
+  }
+});
+
+test("other-app identities are refused before reporter lookup and never identified in the audit", async () => {
+  const foreign = { id: crypto.randomUUID(), email: "other@example.com" };
+  const tables = [];
+  const handle = createHandler({
+    auth: { getUser: () => ({ data: { user: foreign } }) },
+    from(table) { tables.push(table); return from(table); },
+  });
+  await post({}, 403, "foreign", handle);
+  assert.deepEqual(tables, ["gmag_audit_logs"]);
+  const entry = await latestAudit("admin.forbidden");
+  assert.equal(entry.actor_auth_id, null);
+  assert.ok(!JSON.stringify(entry).includes(foreign.email));
 });
 
 const create = { action: "create_reporter", name: "신입", username: " Rookie ", cohorts: ["5기"] };
 const link = { action: "link_legacy_reporter", username: "alumni" };
+test("creating an admin records a handler warning and a critical database event", async () => {
+  const { reporter } = await post({ ...create, username: "newadmin", role: "admin" }, 200);
+  try {
+    const entry = await latestAudit("admin.create_reporter");
+    assert.equal(entry.severity, "warn");
+    assert.equal(entry.target_id, reporter.id);
+    const trigger = await latestAudit("reporter.admin_created");
+    assert.equal(trigger.severity, "critical");
+    assert.equal(trigger.target_id, reporter.id);
+  } finally {
+    await rows("delete from gmag_reporters where id=$1", [reporter.id]);
+    await auth.admin.deleteUser(reporter.auth_user_id);
+  }
+});
+
 test("create/link rollback and duplicate detection", async () => {
   const count = users.size;
   await post({ ...create, username: "chief" }, 409);
@@ -184,6 +443,14 @@ test("create, legacy connection and reset issue fresh credentials, prevent self 
     assert.match(temporaryPassword, /^[a-zA-Z0-9!@]{16}$/);
     assert.equal(reporter.must_change_password, true);
     assert.equal(reporter.is_active, true);
+    const entry = await latestAudit("admin." + input.action);
+    assert.equal(entry.actor_auth_id, ids.chief);
+    assert.equal(entry.actor_reporter_id, ids.chief);
+    assert.equal(entry.target_id, reporter.id);
+    assert.equal(entry.severity, input === reset ? "warn" : "info");
+    assert.ok(!JSON.stringify(entry).includes(temporaryPassword));
+    assert.deepEqual(entry.meta, input === create ? { username: "rookie", role: "reporter" }
+      : input === reset ? { username: "alumni" } : { username: "alumni", previous_username: "legacy" });
     if (input.action === link.action) {
       assert.equal(result.previousUsername, "legacy");
       await rows("update gmag_reporters set must_change_password=false where id=$1", [ids.legacy]);
@@ -201,6 +468,9 @@ test("REST update disallows self-lockout and ignores private and omitted columns
   assert.deepEqual(reporter.cohorts, ["4기","5기"]);
   assert.equal(reporter.username, "writer");
   assert.equal(reporter.role, "admin");
+  const audit = await latestAudit("admin.update_reporter");
+  assert.equal(audit.severity, "warn");
+  assert.deepEqual(audit.meta, { username: "writer", changed_fields: ["name", "cohorts", "role"] });
   for (const change of [{ role: "reporter" }, { is_active: false }]) {
     assert.match((await post({ ...self, ...change }, 409)).error, /본인/);
   }
@@ -273,6 +543,9 @@ test("unexpected recheck failure restores privileges and logs only safe diagnost
   try {
     const result = await post({ action: "update_reporter", reporterId: ids.writer, is_active: false }, 500, ids.chief, handle);
     assert.doesNotMatch(result.error, /secret/);
+    const entry = await latestAudit("admin.error");
+    assert.equal(entry.status_code, 500);
+    assert.deepEqual(entry.meta, { stage: "recheck_admin", code: "PGRST001" });
     assert.equal(log.mock.callCount(), 1);
     assert.deepEqual(log.mock.calls[0].arguments, ["gmag-admin", {
       stage: "recheck_admin", type: "Error", code: "PGRST001",

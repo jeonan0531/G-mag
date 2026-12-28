@@ -9,10 +9,62 @@ type Reporter = {
   is_active: boolean;
   must_change_password: boolean;
 };
-type Trace = { stage: string };
+type Trace = { stage: string; actor_auth_id?: string; actor_reporter_id?: string };
+type AuditEntry = {
+  event_type: string;
+  severity: "info" | "warn" | "critical";
+  actor_auth_id?: string;
+  actor_reporter_id?: string;
+  target_type?: "reporter";
+  target_id?: string;
+  status_code: number;
+  meta: Input;
+};
 
 const fields = "id,auth_user_id,username,name,cohorts,role,is_active,must_change_password";
 const forbidden = "활성 운영진 계정이 필요합니다.";
+
+async function writeAuditLog(client: SupabaseClient, entry: AuditEntry) {
+  const write = async () => {
+    try {
+      const { error } = await client.from("gmag_audit_logs").insert(entry);
+      if (error) throw error;
+    } catch {
+      console.error("gmag-admin", { stage: "write_audit_log" });
+    }
+  };
+  // Keep the task alive after the Edge response. Local runtimes have no waitUntil.
+  const runtime = (globalThis as typeof globalThis & {
+    EdgeRuntime?: { waitUntil(task: Promise<void>): void };
+  }).EdgeRuntime;
+  const task = write();
+  if (runtime?.waitUntil) {
+    try {
+      runtime.waitUntil(task);
+      return;
+    } catch {
+      // The write is already in flight; never retry an insert here.
+    }
+  }
+  await task;
+}
+
+function originHost(origin: string) {
+  try {
+    const url = new URL(origin);
+    const host = url.hostname;
+    if (host.length > 253 || !/^https?:$/.test(url.protocol) || !/^[a-z0-9.-]+$/.test(host) ||
+        /\d+\.\d+\.\d+\.\d+|^eyj|[a-z0-9-]{32,}/.test(host)) return null;
+    return host;
+  } catch {
+    return null;
+  }
+}
+
+function auditUsername(value: string) {
+  return /^[a-z0-9][a-z0-9_-]{2,31}$/.test(value) && !/^sb_(secret|publishable)_/.test(value)
+    ? value : "[redacted]";
+}
 
 class Failure extends Error {
   status: number;
@@ -176,12 +228,19 @@ async function edit(client: SupabaseClient, userId: string, target: Reporter, in
 async function dispatch(client: SupabaseClient, request: Request, trace: Trace) {
   const jwt = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "")?.[1];
   if (!jwt) throw new Failure(401, "로그인이 필요합니다.");
+  trace.stage = "verify_user";
   const auth = await client.auth.getUser(jwt);
   const userId = auth.data.user?.id;
   if (auth.error || !userId) throw new Failure(401, "다시 로그인해 주세요.");
   trace.stage = "check_admin";
+  if (!/^[a-z0-9][a-z0-9_-]{2,31}@gmag\.local$/i.test(auth.data.user?.email ?? "")) {
+    throw new Failure(403, forbidden);
+  }
+  trace.actor_auth_id = userId;
   const actor = await activeAdmin(client, userId);
   if (!actor) throw new Failure(403, forbidden);
+  trace.actor_reporter_id = actor.id;
+  trace.stage = "check_password";
   if (actor.must_change_password) throw new Failure(403, "먼저 임시 비밀번호를 변경해 주세요.");
 
   const input = await request.json().catch(() => null);
@@ -189,7 +248,19 @@ async function dispatch(client: SupabaseClient, request: Request, trace: Trace) 
     throw new Failure(400, "지원하지 않는 요청입니다.");
   }
   trace.stage = input.action;
-  if (input.action === "create_reporter") return issue(client, input);
+  // Only explicitly selected metadata may cross the audit boundary.
+  const record = (reporter: Reporter, meta: Input, severity: "info" | "warn" = "info") =>
+    writeAuditLog(client, {
+      event_type: "admin." + input.action, severity, status_code: 200,
+      actor_auth_id: userId, actor_reporter_id: actor.id, target_type: "reporter", target_id: reporter.id,
+      meta: { username: auditUsername(reporter.username), ...meta },
+    });
+  if (input.action === "create_reporter") {
+    const result = await issue(client, input);
+    const { role } = result.reporter;
+    await record(result.reporter, { role }, role === "admin" ? "warn" : "info");
+    return result;
+  }
   if (typeof input.reporterId !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(input.reporterId)) {
     throw new Failure(400, "기자 식별자를 확인해 주세요.");
   }
@@ -198,12 +269,27 @@ async function dispatch(client: SupabaseClient, request: Request, trace: Trace) 
   const target = await client.from("gmag_reporters").select(fields).eq("id", id).maybeSingle();
   if (target.error) throw target.error;
   if (!target.data) throw new Failure(404, "기자를 찾을 수 없습니다.");
-  if (input.action === "update_reporter") return { reporter: await edit(client, userId, target.data, input, trace) };
-  if (input.action === "link_legacy_reporter") return issue(client, input, target.data);
+  if (input.action === "update_reporter") {
+    const before = target.data;
+    const reporter = await edit(client, userId, before, input, trace);
+    const editable = ["name", "cohorts", "role", "is_active"] as const;
+    const changed = editable.filter(key =>
+      key in input && JSON.stringify(before[key]) !== JSON.stringify(reporter[key]));
+    const sensitive = changed.includes("role") || changed.includes("is_active");
+    await record(reporter, { changed_fields: changed }, sensitive ? "warn" : "info");
+    return { reporter };
+  }
+  if (input.action === "link_legacy_reporter") {
+    const result = await issue(client, input, target.data);
+    await record(result.reporter, { previous_username: auditUsername(target.data.username) });
+    return result;
+  }
   if (actor.id === id || target.data.auth_user_id === userId) {
     throw new Failure(409, "본인 비밀번호는 내 프로필에서 변경해 주세요.");
   }
-  return reset(client, target.data);
+  const result = await reset(client, target.data);
+  await record(result.reporter, {}, "warn");
+  return result;
 }
 
 export function createHandler(client: SupabaseClient, additionalOrigins = "") {
@@ -213,27 +299,48 @@ export function createHandler(client: SupabaseClient, additionalOrigins = "") {
     const origin = request.headers.get("origin");
     const headers = new Headers({ Vary: "Origin", "Cache-Control": "no-store" });
     const fail = (status: number, error: string) => Response.json({ error }, { status, headers });
-    if (origin !== null && !allowed.has(origin)) return fail(403, "허용되지 않은 출처입니다.");
+    if (origin !== null && !allowed.has(origin)) {
+      await writeAuditLog(client, {
+        event_type: "admin.origin_blocked", severity: "warn", status_code: 403, meta: { origin_host: originHost(origin) },
+      });
+      return fail(403, "허용되지 않은 출처입니다.");
+    }
     if (origin) headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Access-Control-Allow-Headers",
       "authorization, apikey, content-type, x-client-info, x-retry-count, traceparent, tracestate, baggage");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return fail(405, "POST 요청만 허용됩니다.");
-    const trace = { stage: "verify_user" };
+    const trace: Trace = { stage: "read_authorization" };
     try {
       const result = await dispatch(client, request, trace);
       return Response.json(result, { headers });
     } catch (error) {
-      if (error instanceof Failure) return fail(error.status, error.message);
+      const { stage, ...actor } = trace;
+      if (error instanceof Failure && error.status !== 500) {
+        if (error.status === 401) {
+          const missing = stage === "read_authorization";
+          await writeAuditLog(client, {
+            event_type: missing ? "admin.auth_missing" : "admin.auth_failed",
+            severity: missing ? "info" : "warn", status_code: 401, meta: { stage },
+          });
+        } else if (error.status === 403) {
+          const temporary = stage === "check_password";
+          await writeAuditLog(client, {
+            event_type: "admin.forbidden", severity: temporary ? "warn" : "critical", status_code: 403,
+            ...actor, meta: { reason: temporary ? "must_change_password" : "not_active_admin" },
+          });
+        }
+        return fail(error.status, error.message);
+      }
       // SDK messages, stacks and request payloads can contain credentials.
       const code = error && typeof error === "object" && "code" in error ? error.code : null;
-      console.error("gmag-admin", {
-        stage: trace.stage,
-        code: typeof code === "string" && /^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(code) ? code : "unexpected",
-        type: error instanceof TypeError ? "TypeError" : "Error",
+      const safeCode = typeof code === "string" && /^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(code) ? code : "unexpected";
+      console.error("gmag-admin", { stage, code: safeCode, type: error instanceof TypeError ? "TypeError" : "Error" });
+      await writeAuditLog(client, {
+        event_type: "admin.error", severity: "warn", status_code: 500, ...actor, meta: { stage, code: safeCode },
       });
-      return fail(500, "운영진 요청을 처리하지 못했습니다.");
+      return fail(500, error instanceof Failure ? error.message : "운영진 요청을 처리하지 못했습니다.");
     }
   };
 }

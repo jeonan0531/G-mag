@@ -1,0 +1,83 @@
+name: G-mag 주간 리포트
+
+on:
+  schedule:
+    # 매주 월요일 09:23 KST. 매일은 "23 0 * * *", 금요일은 "23 0 * * 5"로 변경합니다.
+    # 격주는 월요일 일정을 유지하고 아래의 주차 검사 주석을 해제한 뒤 조회 일수를 14로 바꿉니다.
+    - cron: "23 0 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 어제까지의 조회 일수 (1~365)
+        type: string
+        default: "7"
+        required: true
+      skip_ai:
+        description: Gemini 대신 규칙 기반 코멘트 사용
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gmag-weekly-report
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 필수 시크릿 확인
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY TELEGRAM_BOT_TOKEN TELEGRAM_CHAT_ID GA4_SERVICE_ACCOUNT_JSON; do
+            if [[ ! "${!name:-}" =~ [^[:space:]] ]]; then
+              missing+=("$name")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            echo "필수 시크릿 누락 · ${missing[*]}" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: G-mag weekly-report
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL }}
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+          GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          DAYS: ${{ inputs.days || '7' }}
+          SKIP_AI: ${{ inputs.skip_ai || false }}
+        run: |
+          set -euo pipefail
+          # if [[ "$GITHUB_EVENT_NAME" == "schedule" ]] && (( ($(date -u +%s) / 604800) % 2 )); then exit 0; fi
+          if ! [[ "$DAYS" =~ ^[1-9][0-9]{0,2}$ ]] || (( DAYS > 365 )); then
+            echo "조회 일수는 1~365 범위의 정수여야 합니다." >&2
+            exit 1
+          fi
+          args=(--days "$DAYS")
+          if [[ "$SKIP_AI" == "true" ]]; then
+            args+=(--skip-ai)
+          fi
+          node scripts/monitoring/weekly-report.mjs "${args[@]}"

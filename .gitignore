@@ -3,5 +3,7 @@
 .env.local
 .env.*.local
 .env.scripts
+*service-account*.json
+/german-magazine-*.json
 *.stackdump
 supabase/.temp/

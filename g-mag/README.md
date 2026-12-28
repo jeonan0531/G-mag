@@ -50,7 +50,7 @@ Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. �
 
 ## 운영진 화면과 gmag-admin 배포
 
-이미 `001_gmag_init.sql`을 적용한 프로젝트에서는 추가 마이그레이션이 없습니다. 기존 SQL과 이관 스크립트를 재실행하지 마세요.
+기존 `001_gmag_init.sql`과 이관 스크립트는 재실행하지 마세요. 감사 기능을 추가하는 경우 아래 운영 모니터링 절차에 따라 `002`를 먼저 적용합니다.
 
 1. 저장소 루트에서 [Supabase CLI](https://supabase.com/docs/reference/cli/supabase-functions-deploy)로 로그인한 뒤 대시보드에서 확인한 프로젝트 참조 ID로 **이 함수만** 배포합니다. 두 소스 파일 `supabase/functions/gmag-admin/index.ts`와 `handler.ts`가 함께 필요합니다.
 
@@ -88,6 +88,74 @@ Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. �
 연작 편집 중 다른 운영진이 추가한 기사는 편집 목록 뒤에 유지합니다. 제목과 기사 연결은 별도 요청이므로 저장 중 연결이 끊기면 새로고침 후 제목과 순서를 확인하세요.
 
 저장소 루트에서 Node 22.18 이상으로 `node --test scripts/gmag-admin.test.mjs`를 실행하면 운영 키 없이 모의 Auth와 메모리 PGlite에서 함수와 RLS를 검증합니다. Deno 환경에서는 `deno check --no-lock supabase/functions/gmag-admin/index.ts`로 타입을 확인할 수 있습니다.
+
+## 운영 모니터링·보안 감사·텔레그램 리포트
+
+**일일 브리핑은 매일 09:17 KST에 정상일 때도 발송합니다.** 어제와 그 전날의 GA4 방문자·세션·조회수, 어제 인기 기사 3편과 탐색 이벤트를 정리합니다. 일간에는 AI를 호출하지 않습니다. 사이트 장애나 보안 경보는 메시지 맨 위에 표시합니다.
+
+공개 페이지 7곳, 최신 발행 기사 최대 5편과 표지 이미지, 최근 26시간의 보안 이벤트를 확인합니다. 예약 실행 지연에 대비해 조회 기간을 2시간 겹치므로 같은 이벤트가 다음 알림에도 포함될 수 있습니다.
+
+매주 월요일 09:23 KST에는 주간 리포트를 별도로 발송합니다. GA4는 어제까지 7일과 직전 7일을 비교하고, 보안 집계는 실행 시점부터 과거 168시간을 조회합니다. **월요일 주간 리포트가 오지 않으면 GitHub Actions 탭에서 두 워크플로우의 예약 실행이 활성화되어 있는지 확인하세요.** 공개 저장소에 60일 동안 활동이 없으면 [예약 워크플로우가 자동 중지될 수 있습니다](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows). 중지됐다면 해당 워크플로우에서 **Enable workflow**를 선택합니다.
+
+주간에는 텔레그램 요약 직후 같은 채팅에 `gmag-weekly-YYYY-MM-DD.html` 대시보드를 첨부합니다. 파일명 날짜는 생성일(KST)입니다. 파일을 내려받아 브라우저에서 오프라인으로 열 수 있습니다. 봇에 문서 전송 권한이 필요합니다. 보안 점검 결과가 포함되므로 파일을 공개 저장소에 올리지 마세요.
+
+### 최초 적용과 확인
+
+1. 배포 승인 후 공유 Supabase 프로젝트의 참조 ID와 `001` 적용 여부를 확인합니다. SQL Editor에서 `select to_regclass('public.gmag_reporters'), to_regclass('public.gmag_audit_logs');`를 실행합니다. 첫 번째 테이블이 있고 두 번째가 없을 때만 [002_gmag_audit_logs.sql](../supabase/migrations/002_gmag_audit_logs.sql) 전체를 **한 번** 실행합니다. 이미 감사 테이블이 있으면 재실행하지 말고 적용 이력을 확인합니다.
+2. [Supabase Dashboard의 Authentication → Configuration → Audit Logs](https://supabase.com/docs/guides/auth/audit-logs)에서 **Write audit logs to the database** 상태를 확인합니다. 공유 프로젝트 전체에 적용되는 설정이므로 다른 앱 운영자와 협의 없이 변경하지 마세요. 테이블을 읽지 못하면 `AUTH_LOG_UNAVAILABLE` 경고가 발생합니다. 테이블이 남아 있으면 저장을 꺼도 조회가 가능하므로 이벤트 0건만으로 저장 상태를 판단할 수 없습니다. 비밀번호 로그인 실패 횟수는 이 로그에서 집계할 수 없습니다.
+3. 저장소 루트에서 아래 명령으로 `gmag-admin`만 재배포합니다. CLI 버전별 프로젝트 지정 옵션은 위 배포 항목을 참고하세요.
+
+   ```sh
+   npx supabase functions deploy gmag-admin --project-ref YOUR_PROJECT_REF --use-api
+   ```
+
+4. 아래 로컬 미리보기와 보관 정리를 생략한 첫 보고서를 확인한 뒤 워크플로우를 사용합니다. 운영진 생성·권한 변경·인증 계정 교체는 심각 경보입니다. 초안 삭제는 정보로 기록하고 발행 기사 삭제는 1건부터 주의, 3건부터 심각으로 분류합니다. 이상이 있으면 운영진 작업 이력과 감사 기록을 비공개로 대조하세요.
+
+### GitHub Actions 설정
+
+저장소 **Settings → Secrets and variables → Actions**에서 다음 값을 등록합니다. 서비스 계정에 해당 GA4 속성의 읽기 권한을 주고 Google Analytics Data API를 사용 설정합니다. 텔레그램 봇에는 지정 단체 채팅에 메시지를 보낼 권한이 필요합니다.
+
+| 종류 | 이름 | 용도 |
+|---|---|---|
+| Repository secrets | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | 두 작업의 보안 집계와 표본 조회, 주간 보관 정리 |
+| Repository secrets | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | 두 작업의 발송 대상. 음수 ID는 부호 포함 |
+| Repository secrets | `GA4_SERVICE_ACCOUNT_JSON` | 일일·주간 공용. 한 줄 JSON 또는 base64로 인코딩한 JSON |
+| Repository secrets | `GEMINI_API_KEY` | 선택. 누락 또는 호출 실패 시 한국어 규칙 기반 코멘트 사용 |
+| Repository variables | `SITE_BASE_URL`, `GA4_PROPERTY_ID`, `GEMINI_MODEL` | 기본값은 각각 `https://g-mag.netlify.app`, `563340664`, `gemini-3.5-flash-lite` |
+
+두 워크플로우 모두 점검 전에 Supabase·텔레그램 시크릿 4개와 `GA4_SERVICE_ACCOUNT_JSON`을 검사합니다. 값이 비었으면 누락된 이름만 표시하고 종료 코드 1로 중단합니다. 주간용 `GEMINI_API_KEY`는 선택 사항입니다.
+
+공개 실행 로그는 건수와 처리 상태만 남깁니다. 키·감사 상세·본문을 디버그 출력하거나 프런트엔드에 넣지 마세요. Gemini에는 집계 수치, 공개 기사 제목과 조회수, 경보 코드와 건수를 최대 2KB의 JSON으로 전달합니다. GA4 제목이 최신 발행 표본과 일치하지 않으면 조회수만 보냅니다. AI 전송을 원치 않으면 키를 비우거나 수동 실행 시 `skip_ai`를 선택하세요.
+
+**Actions → 해당 워크플로우 → Run workflow**에서 일간은 `alerts_only`를 선택하면 이상이 있을 때만 발송합니다. `force_notify`도 선택하면 강제 발송이 우선합니다. 주간은 `days`(1~365)와 `skip_ai`를 지정합니다. 두 작업 모두 Node 22에서 의존성 설치 없이 실행합니다. 주간에는 `g-mag/package-lock.json` 기준 npm 취약점을 별도로 요약하며 일간 침입 경보에는 포함하지 않습니다.
+
+[일간](../.github/workflows/daily-monitor.yml)과 [주간](../.github/workflows/weekly-report.yml)의 [cron](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)은 기본 브랜치에서 UTC 기준으로 동작합니다.
+
+- 일간 기본값은 `17 0 * * *`와 `--window-hours 26`입니다. 하루 두 번(09:17, 21:17 KST)으로 바꾸려면 `17 0,12 * * *`와 `--window-hours 14`로 설정해 2시간 겹침을 유지하세요.
+- 주간 기본값은 `23 0 * * 1`입니다. 금요일은 `23 0 * * 5`, 매일은 `23 0 * * *`로 변경합니다. 격주는 주간 파일의 주차 검사 주석을 해제하고 예약 실행용 `DAYS` 기본값을 14로 바꿉니다.
+
+### 로컬 실행
+
+Node 22 이상에서 저장소 루트의 `.env.scripts.example`을 `.env.scripts.local`로 복사해 설정합니다. 로컬에서는 `GA4_SERVICE_ACCOUNT_FILE`로 JSON 파일 경로를 지정할 수도 있습니다. 아래 미리보기 명령은 예시 데이터만 사용하며 네트워크 호출, npm 실행, 발송, 삭제가 없습니다. `--save-html <경로>`는 `--dry-run`과 함께 사용하며 기존 파일을 덮어쓰지 않습니다.
+
+```sh
+node scripts/monitoring/daily-monitor.mjs --dry-run
+node scripts/monitoring/weekly-report.mjs --dry-run
+node scripts/monitoring/weekly-report.mjs --dry-run --save-html ../gmag-preview.html
+```
+
+다음 명령은 실제 조회와 발송을 수행합니다.
+
+```sh
+node --env-file=.env.scripts.local scripts/monitoring/daily-monitor.mjs --window-hours 26
+node --env-file=.env.scripts.local scripts/monitoring/weekly-report.mjs --days 7 --skip-ai --skip-prune
+```
+
+- 일간은 `--alerts-only`로 정상 발송을 끄고 `--force-notify`로 강제 발송합니다. 보안 조회 범위는 1~8760시간입니다. Supabase 주소와 키가 모두 비어 있으면 보안 점검을 생략합니다. 일간 CLI는 GA4 키가 없으면 조회를 생략하고, 조회 오류가 나도 나머지 점검과 알림을 계속합니다.
+- 주간은 `--skip-html`로 요약만 보냅니다. 요약 전송이 실패하면 첨부를 시도하지 않습니다. 첨부만 실패한 경우 재실행하면 요약도 다시 발송됩니다.
+- 두 CLI 모두 `--skip-ga4`, `--skip-security`, `--skip-health`, `--skip-telegram`을 지원합니다. 보안 조회를 생략하면 기사·표지 표본과 보관 정리도 생략합니다.
+
+**주간 기본 실행은 수동 실행을 포함해 180일이 지난 G-mag 감사 로그를 삭제합니다.** 발송만 끄는 `--skip-telegram`은 삭제를 막지 않습니다. 로컬에서 삭제를 막으려면 `--skip-prune`을 함께 사용하세요. 정리가 실패하면 주간 보안 섹션에 안내를 추가해 발송합니다. 기사 표본 조회가 실패하면 기존 보안 경보는 유지하고 `articles.unavailable` 경고와 함께 기본 공개 페이지만 점검합니다. 경보가 있어도 점검과 발송이 정상적으로 끝나면 종료 코드는 0입니다. 보안 집계·GA4 조회 오류, 점검 실행 오류 또는 발송 실패 시 1을 반환합니다.
 
 # Getting Started with Create React App
 
