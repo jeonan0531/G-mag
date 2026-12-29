@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { isPostListCategoryChange } from "../categoryLocation";
+import { isPostListFilterChange } from "../categoryLocation";
 import { useLocation } from "react-router-dom";
 
 export default function ScrollToTop() {
@@ -16,7 +16,7 @@ export default function ScrollToTop() {
   useLayoutEffect(() => {
     const lastLocation = previousLocation.current;
     previousLocation.current = { pathname, search };
-    if (isPostListCategoryChange(lastLocation, { pathname, search })) return;
+    if (isPostListFilterChange(lastLocation, { pathname, search })) return;
     // Run after the new route is rendered, before paint. Explicitly disable
     // CSS smooth scrolling so navigation cannot leave an animation in flight.
     const root = document.documentElement;

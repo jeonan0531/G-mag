@@ -34,7 +34,7 @@ test("navigation resets both axes after the destination renders, without smooth 
   expect(window.history.scrollRestoration).toBe(originalRestoration);
 });
 
-test("changing only the article list category keeps the scroll position", async () => {
+test("changing only the article list filters keeps the scroll position", async () => {
   const scroll = jest.spyOn(window, "scrollTo").mockImplementation(() => {});
   const router = createMemoryRouter([{
     path: "/", element: <><ScrollToTop /><Outlet /></>, children: [
@@ -46,6 +46,7 @@ test("changing only the article list category keeps the scroll position", async 
   try {
     scroll.mockClear();
     await act(async () => { await router.navigate("/postlist?category=arts", { replace: true }); });
+    await act(async () => { await router.navigate("/postlist?category=arts&q=abc&sort=views", { replace: true }); });
     await act(async () => { await router.navigate("/postlist", { replace: true }); });
     expect(scroll).not.toHaveBeenCalled();
     await act(async () => { await router.navigate("/"); });

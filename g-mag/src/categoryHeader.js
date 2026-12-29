@@ -5,7 +5,7 @@ import society from "./assets/categories/society.jpg";
 import language from "./assets/categories/language.jpg";
 import { CATEGORIES } from "./articleMeta";
 
-const DEFAULT_SUBTITLE = "충남대학교 독어독문학과 웹메거진 동아리";
+const DEFAULT_SUBTITLE = "충남대학교 독어독문학과 웹매거진 동아리";
 const BACKGROUNDS = { life, arts, society, language };
 
 // Header background and subtitle for the home and article-list category tabs ("all" keeps the original header).

@@ -38,6 +38,10 @@ test("groups the static 64 articles by 20 reporters, preserves both cohorts and 
   expect(author.cohorts).toEqual(["기존", "4기"]);
   const router = open("/reporters");
   expect(await screen.findByText("20명")).toBeTruthy();
+  const banner = screen.getByRole("banner");
+  expect(banner.contains(screen.getByRole("heading", { level: 1, name: "젊은 매거진 기자단" }))).toBe(true);
+  expect(within(banner).getByText("「젊은(German) 매거진」을 만드는 기자들입니다.")).toBeTruthy();
+  expect(screen.getByRole("navigation").classList.contains("desk-nav")).toBe(false);
   expect(document.title).toBe("젊은 매거진 기자단 | German Magazine");
   for (const [label, count] of [["4기", 8], ["이전 기수", 13]]) {
     fireEvent.click(screen.getByRole("button", { name: label }));
@@ -46,6 +50,7 @@ test("groups the static 64 articles by 20 reporters, preserves both cohorts and 
   }
   fireEvent.click(screen.getByText("전우빈"));
   expect(await screen.findByRole("heading", { name: "전우빈 기자" })).toBeTruthy();
+  expect(screen.getByRole("navigation").classList.contains("desk-nav")).toBe(true);
   expect(router.state.location.pathname).toBe("/reporter/" + legacyUsername("전우빈"));
   const links = within(screen.getByRole("main")).getAllByRole("link");
   expect(links.filter(link => link.pathname.startsWith("/post/"))).toHaveLength(author.articleCount);

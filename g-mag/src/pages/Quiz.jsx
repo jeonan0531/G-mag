@@ -39,7 +39,7 @@ export default function Quiz() {
     <>
       <Title
         title="GermanMagazine"
-        subtitle="충남대학교 독어독문학과 웹메거진 동아리"
+        subtitle="충남대학교 독어독문학과 웹매거진 동아리"
         heading="site-heading"
       />
 

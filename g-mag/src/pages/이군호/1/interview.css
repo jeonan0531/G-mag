@@ -108,6 +108,8 @@
 .interview-credits-link { margin-top: .75rem; }
 .interview-end {
   display: flex;
+  align-items: center;
+  gap: 1rem;
   justify-content: space-between;
   margin-top: 3rem;
   border-top: 1px solid #c7dada;
@@ -116,6 +118,8 @@
 }
 
 @media (max-width: 767px) {
+  .interview-end { flex-wrap: wrap; }
+  .interview-end .article-share { order: -1; flex-basis: 100%; }
   .interview-cover { padding: 6rem 0 0; }
   .interview-cover-inner { grid-template-columns: 1fr; gap: 1.75rem; }
   .interview-intro { padding: 0 1.5rem; }

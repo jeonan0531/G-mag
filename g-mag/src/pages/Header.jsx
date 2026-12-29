@@ -10,7 +10,7 @@ const menu = [
 export default function Header() {
   const { reporter, loading, signOut } = useAuth();
   const { pathname } = useLocation();
-  const solid = /^\/(reporters?|studio|admin|login)(\/|$)/i.test(pathname);
+  const solid = /^\/(reporter|studio|admin|login)(\/|$)/i.test(pathname);
   const [expanded, setExpanded] = useState(false);
   const [error, setError] = useState(false);
 

@@ -1,4 +1,3 @@
-import Footer from "./Footer";
 import Title from "./Title";
 
 export default function AboutPage() {
@@ -13,7 +12,7 @@ export default function AboutPage() {
         <div className="container px-4 px-lg-5">
           <div className="row gx-4 gx-lg-5 justify-content-center">
             <div className="col-md-10 col-lg-8 col-xl-7">
-              <center>
+              <div className="about-intro text-center">
                 <p>
                   젊은 매거진이란 우리가 쉽게 접하기 어려웠던 독일의 다양한
                   정보를 전달하는 충남대학교 웹 매거진 동아리입니다.
@@ -21,10 +20,8 @@ export default function AboutPage() {
                   1명의 개발자와 6명의 기자들이 좋은 글을 전하기 위해 오늘도
                   고군분투합니다.
                 </p>
+                <h2>-왜 젊은(German) 매거진인가?-</h2>
                 <p>
-                  <h2>-왜 젊은(German) 매거진인가?-</h2>
-                  <br />
-                  <br />
                   "독일어를 배우지만 아직 독일이란 나라는 어려워..", "교환학생을
                   가고 싶은데 정보가 부족해.."라는 생각해 본 적 있으신가요?
                   한국에서, 그리고 혼자서 독일에 관해 얻을 수 있는 정보는 극히
@@ -45,7 +42,7 @@ export default function AboutPage() {
                   <br />
                   우리 모두가 독일과 가까워질 그 날까지!
                 </p>
-              </center>
+              </div>
             </div>
           </div>
         </div>

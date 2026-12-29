@@ -11117,6 +11117,15 @@ header.masthead {
   background-size: cover;
   background-attachment: scroll;
 }
+/* Public page titles share the full container. Article covers keep their own padding. */
+header.masthead.masthead--page {
+  display: flex;
+  align-items: center;
+  min-height: 25rem;
+  padding-block: calc(3rem + 57px) 3rem;
+  word-break: keep-all;
+  text-wrap: pretty;
+}
 header.masthead:before {
   content: "";
   position: absolute;
@@ -11144,9 +11153,9 @@ header.masthead .site-heading .h1 {
 }
 header.masthead .page-heading .subheading,
 header.masthead .site-heading .subheading {
-  font-size: 1.5rem;
+  font-size: clamp(1rem, 3.7vw, 1.5rem);
   font-weight: 300;
-  line-height: 1.1;
+  line-height: 1.4;
   display: block;
   margin-top: 0.625rem;
   font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
@@ -11186,11 +11195,15 @@ header.masthead .post-heading .meta a {
     padding-top: 12.5rem;
     padding-bottom: 12.5rem;
   }
+  header.masthead.masthead--page {
+    min-height: 33rem;
+    padding-block: 5rem;
+  }
   header.masthead .page-heading h1,
   header.masthead .page-heading .h1,
   header.masthead .site-heading h1,
   header.masthead .site-heading .h1 {
-    font-size: 5rem;
+    font-size: clamp(3rem, 6.5vw, 5rem);
   }
   header.masthead .post-heading h1,
   header.masthead .post-heading .h1 {
@@ -11199,6 +11212,11 @@ header.masthead .post-heading .meta a {
   header.masthead .post-heading .subheading {
     font-size: 1.875rem;
   }
+}
+
+.about-intro h2 {
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .section-heading {
@@ -11248,19 +11266,35 @@ header.masthead .post-heading .meta a {
   }
 }
 
-.custom-button {
-  background-color: #1e90ff; /* 버튼 배경색 변경 */
-  border: none; /* 테두리 제거 */
-  font-size: 1.5rem; /* 폰트 크기 증가 */
-  padding: 1rem 1.5rem; /* 패딩 증가로 버튼 크기 확대 */
-  border-radius: 0.5rem; /* 모서리를 둥글게 */
-  color: #ffffff; /* 텍스트 색상을 흰색으로 */
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* 그림자 효과 추가 */
-  transition: background-color 0.3s ease; /* 호버 시 부드러운 전환 효과 */
+.scroll-top {
+  position: fixed;
+  z-index: 1020;
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: flex-end;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
-
-.custom-button:hover {
-  background-color: #1ecff2; /* 호버 시 배경색 어둡게 */
+.scroll-top span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: #00677d;
+  color: white;
+  border-radius: 50%;
+  font: bold 1.4rem/1 system-ui, sans-serif;
+  box-shadow: 0 2px 8px #172e3733;
+}
+.scroll-top:hover span { background: #103b42; }
+.scroll-top:focus-visible { outline: 3px solid #0085a1; outline-offset: 2px; }
+@media (max-width: 767.98px) {
+  /* Keep the visible tab in the page gutter while retaining a full touch target. */
+  .scroll-top { right: env(safe-area-inset-right); width: 44px; }
+  .scroll-top span { width: 24px; border-radius: 1rem 0 0 1rem; font-size: 1.125rem; }
 }
 
 /* Allow long titles and labels to fit narrow phones without page overflow. */
@@ -11276,10 +11310,6 @@ header.masthead h1 {
   header.masthead .site-heading h1,
   header.masthead .page-heading h1 {
     font-size: clamp(1.75rem, 7.5vw, 2.5rem);
-  }
-  .custom-button {
-    font-size: 1.125rem;
-    padding: 0.875rem 1rem;
   }
   #mainNav .navbar-brand {
     max-width: 100%;

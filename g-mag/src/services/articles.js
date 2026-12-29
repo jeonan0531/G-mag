@@ -9,6 +9,17 @@ import { requestError } from "../lib/requestError";
 
 export { validateArticleForPublish } from "../lib/articleDraft";
 
+function attachSeries(posts, title) {
+  const items = posts.map(post => ({
+    id: post.id, title: post.title, url: post.url, date: post.date, key: articleDirectory(post),
+  }));
+  const keys = items.map(item => item.key);
+  posts.forEach((post, index) => {
+    post.series = keys;
+    post.seriesInfo = { title, items, index };
+  });
+}
+
 export const staticArticles = reporters.map(post => {
   const directory = articleDirectory(post);
   return {
@@ -17,10 +28,15 @@ export const staticArticles = reporters.map(post => {
     cohort: post.cohort ?? null,
     legacyDirectory: directory,
     url: articleUrl(post),
-    series: metadata.series.find(keys => keys.includes(directory)) ?? [],
+    series: [],
     coverImageUrl: null, thumbnailImageUrl: null, contentHtml: null, viewCount: null, isLegacyStatic: true,
   };
 });
+
+const staticByKey = new Map(staticArticles.map(post => [articleDirectory(post), post]));
+for (const keys of metadata.series) {
+  attachSeries(keys.map(key => staticByKey.get(key)).filter(Boolean), null);
+}
 
 async function read(request) {
   const { data, error } = await request;
@@ -119,7 +135,7 @@ async function loadCatalog() {
   const [rows, profiles, groups, views] = await Promise.all([
     read(publishedQuery()),
     read(supabase.from("gmag_public_reporters").select("id,username,name")),
-    read(supabase.from("gmag_series").select("id,gmag_series_articles(article_id,position)")),
+    read(supabase.from("gmag_series").select("id,title,gmag_series_articles(article_id,position)")),
     fetchViewCounts(),
   ]);
   const authors = new Map(profiles.map(profile => [profile.id, profile]));
@@ -128,8 +144,7 @@ async function loadCatalog() {
   for (const group of groups) {
     const siblings = group.gmag_series_articles.slice().sort((a, b) => a.position - b.position)
       .map(member => byId.get(member.article_id)).filter(Boolean);
-    const keys = siblings.map(articleDirectory);
-    for (const post of siblings) post.series = keys;
+    attachSeries(siblings, group.title);
   }
   return posts;
 }

@@ -98,6 +98,55 @@ Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. �
 3. 실제 운영 도메인(`REACT_APP_GA_HOSTNAME`)에서 브라우저 세션(`sessionStorage`)당 기사별 1회 카운트하며(운영진 `?ga=off`와 무관), 공개 RPC 기반 참고용 실시간 지표이므로 정밀 유입 분석은 GA4를 기준으로 확인합니다.
 4. 검증 명령(저장소 루트, Node 22+): `node --test scripts/article-views.test.mjs`
 
+## 공개 기자단과 테스트 계정 (`004_gmag_public_reporters_visibility.sql`)
+
+1. 저장소 루트에서 `node --test scripts/public-reporters.test.mjs`로 메모리 PGlite에서 노출 조건과 권한을 확인합니다. 의존성은 `g-mag/`에서 `npm ci`로 설치합니다.
+2. 적용 승인 후 Supabase SQL Editor에서 대상 프로젝트와 `select to_regclass('public.gmag_public_reporters');` 결과를 확인합니다. 기존 뷰가 있는 환경에서 뷰 소유자 권한으로 [004 마이그레이션](../supabase/migrations/004_gmag_public_reporters_visibility.sql) 전체를 **한 번만** 실행합니다. `001`과 이관 스크립트를 재실행하지 마세요.
+3. 로그아웃 상태에서 `/reporters`와 발행 기사 작성자 링크를 확인합니다. 활성 일반 기자는 기사 없이도 표시됩니다. 운영진과 비활성 계정은 발행 기사가 있어야 표시되며 초안은 세지 않습니다. 발행 기사가 있는 과거 기수의 프로필도 유지됩니다.
+
+사용이 끝난 테스트 계정은 다른 운영진이 **관리 → 기자 관리 → 정보 수정 → 활성 계정** 체크를 해제한 뒤 **정보 저장**을 눌러 비활성화합니다(`is_active = false`). 먼저 대상 아이디와 발행 기사 유무를 확인하세요. 이 마이그레이션은 계정 상태나 기사를 수정하지 않습니다. 익명 독자는 원본 계정 테이블을 읽을 수 없으므로 공개 뷰의 소유자 접근 방식과 `security_barrier = true`를 유지합니다.
+
+## GA4 BigQuery 60일 만료 점검과 로컬 백업
+
+[BigQuery 샌드박스](https://docs.cloud.google.com/bigquery/docs/sandbox)에서는 테이블과 파티션에 60일 만료 제한이 있습니다. 실제 남은 기간은 [테이블 목록 API](https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/tables/list)의 `expirationTime`으로 확인합니다. 테이블 이름의 날짜는 이벤트 날짜입니다.
+
+### 서비스 계정과 권한
+
+저장소 루트의 `.env.scripts.local`에서 기존 `GA4_SERVICE_ACCOUNT_JSON`(한 줄 JSON 또는 base64)이나 `GA4_SERVICE_ACCOUNT_FILE`을 사용합니다. 둘 다 있으면 JSON을 우선합니다. 기본 프로젝트는 `german-magazine`, 데이터세트는 `analytics_563340664`입니다. 다른 대상은 `BQ_PROJECT_ID`, `BQ_DATASET_ID`로 지정하고 대상별로 백업 폴더를 분리하세요.
+
+1. Google Cloud 콘솔에서 프로젝트와 **API 및 서비스 → 사용 설정된 API 및 서비스 → BigQuery API**를 확인합니다. GA4 속성 접근 권한과 BigQuery IAM은 별개입니다.
+2. **BigQuery → Explorer → 프로젝트 → Datasets → 대상 데이터세트 → Share → Manage permissions**에서 서비스 계정을 주 구성원으로 추가합니다. [데이터세트 액세스 관리](https://docs.cloud.google.com/bigquery/docs/control-access-to-resources-iam)와 [사전 정의 역할](https://docs.cloud.google.com/bigquery/docs/access-control)을 참고해 아래 역할 중 하나를 해당 데이터세트에 부여합니다.
+
+| 용도 | 필요한 권한 | 권장 역할 |
+| --- | --- | --- |
+| 만료 점검 | `bigquery.tables.list` | BigQuery Metadata Viewer (`roles/bigquery.metadataViewer`) |
+| 스키마·행 백업 | 위 권한과 `bigquery.tables.get`, `bigquery.tables.getData` | BigQuery Data Viewer (`roles/bigquery.dataViewer`) |
+
+HTTP 403이면 서비스 계정과 대상 ID, API 활성화 상태, 오류에 표시된 작업의 IAM 권한과 조직의 접근 제한을 확인합니다. 목록 요청이 거부되면 만료 현황은 알 수 없습니다. 이 스크립트는 `bigquery.readonly` 범위로 REST API를 호출하며 SQL 작업을 만들지 않습니다.
+
+### 실행과 확인
+
+Node.js 22 이상에서 저장소 루트에서 실행합니다. 처음 두 명령은 인증과 네트워크 요청, 파일 쓰기 없이 동작합니다.
+
+```sh
+node scripts/backup-bigquery-ga4.mjs --help
+node scripts/backup-bigquery-ga4.mjs --dry-run
+node --env-file=.env.scripts.local scripts/backup-bigquery-ga4.mjs --status
+node --env-file=.env.scripts.local scripts/backup-bigquery-ga4.mjs --out .backups/bigquery
+```
+
+- `--status`는 행을 읽거나 파일을 쓰지 않습니다. `events_*` 테이블 수, 날짜 범위, 만료 시각(UTC), 현재부터 14일 이내 만료 건수와 가장 빠른 만료 시각을 표시합니다. 일중 테이블도 집계하며 비표준 접미사는 숨깁니다.
+- 옵션 없이 실행하면 `.backups/bigquery`에 백업합니다. `events_YYYYMMDD`만 대상으로 [스키마](https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/tables/get)는 `.schema.json`, [행](https://docs.cloud.google.com/bigquery/docs/reference/rest/v2/tabledata/list)은 한 줄에 한 객체씩 `.jsonl`로 저장합니다. 중첩 필드와 배열을 복원하고 큰 정수 등 API가 문자열로 전달한 값은 그대로 보존합니다. 완료 후 `manifest.json`에서 이번 실행의 저장 건수와 건너뛴 날짜를 확인하세요.
+- 이미 있는 날짜별 JSONL은 건너뜁니다. [GA4 일별 테이블은 최대 3일간 갱신될 수 있으므로](https://support.google.com/analytics/answer/7029846) 늦게 도착한 이벤트 반영이나 손상 파일 복구가 필요할 때 백업 명령에 `--force`를 추가하세요. 대상 날짜 전체를 다시 내려받아 교체합니다.
+- 원시 이벤트에는 사용자 식별자 등이 포함될 수 있습니다. 접근을 제한한 로컬 폴더에 보관하고 공개 저장소, CI 로그나 채팅에 올리지 마세요. `.backups/`는 Git에서 제외됩니다. 다른 경로를 지정할 때는 해당 경로의 공개 여부를 확인합니다.
+
+### 콘솔에서 만료 해제
+
+1. 만료가 가까운 데이터부터 백업합니다. 샌드박스라면 비용과 운영 승인을 확인한 뒤 프로젝트에 Cloud Billing을 연결해 업그레이드합니다. 업그레이드 후에도 기존 만료 설정을 확인하세요.
+2. 새 테이블은 **데이터세트 → Details → Edit details → Default table expiration**에서 **Enable table expiration**을 해제하고 저장합니다. [데이터세트 기본값 변경](https://docs.cloud.google.com/bigquery/docs/updating-datasets)은 기존 테이블에 소급되지 않습니다.
+3. 기존 테이블은 **Overview → Tables → 대상 테이블 → Edit → Edit details → Expiration time**에서 만료 없음을 선택해 저장합니다. 콘솔에 해제 옵션이 보이지 않으면 권한 있는 운영자가 Cloud Shell에서 `bq update --expiration 0 german-magazine:analytics_563340664.events_YYYYMMDD`의 날짜를 실제 값으로 바꿔 테이블별로 실행할 수 있습니다. [기존 테이블 만료 변경](https://docs.cloud.google.com/bigquery/docs/managing-tables)에 따라 과거 시각을 지정하면 즉시 삭제되므로 주의하세요.
+4. `--status`로 대상 테이블에 **만료 없음**이 표시되는지 확인합니다. 별도 파티션 만료 정책이 있다면 콘솔에서 따로 확인합니다. 백업용 서비스 계정에는 설정 변경 권한을 추가할 필요가 없습니다.
+
 ## 운영 모니터링·보안 감사·텔레그램 리포트
 
 **일일 브리핑은 매일 09:17 KST에 정상일 때도 발송합니다.** 어제와 그 전날의 GA4 방문자·세션·조회수, 어제 인기 기사 3편과 탐색 이벤트를 정리합니다. 일간에는 AI를 호출하지 않습니다. 사이트 장애나 보안 경보는 메시지 맨 위에 표시합니다.

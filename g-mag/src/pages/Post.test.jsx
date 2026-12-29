@@ -23,6 +23,10 @@ test("tags and related reading appear only after the article body has loaded", a
   expect(screen.queryByText("#축구")).toBeNull();
   expect(await screen.findByRole("heading", { name: "이어서 읽기" })).toBeTruthy();
   expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("button", { name: "기사 링크 복사" })).toBeTruthy();
+  const next = screen.getByRole("link", { name: /다음 편/ });
+  expect(decodeURIComponent(next.pathname)).toBe("/post/이지혁/3");
+  expect(next.compareDocumentPosition(screen.getByText("#축구")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   scroll.mockRestore();
 });
 

@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabase";
 import { trackPageView } from "../analytics";
 import AnalyticsTracker from "../components/AnalyticsTracker";
 import PostPage from "../pages/Post";
+import defaultImage from "../assets/배경.png";
 import HomePage from "../pages/Home";
 import PostListPage from "../pages/PostList";
 import { listArticles } from "./articles";
@@ -33,12 +34,12 @@ const rows = [
 const tables = {
   gmag_articles: [...rows, { ...rows[0], id: 55, status: "draft", title: "비공개" }],
   gmag_public_reporters: [{ id: "author", username: "writer", name: "전우빈" }],
-  gmag_series: [{ id: 5, gmag_series_articles: [
-    { article_id: 79, position: 2 }, { article_id: 81, position: 1 },
+  gmag_series: [{ id: 5, title: "독일 이야기", gmag_series_articles: [
+    { article_id: 79, position: 3 }, { article_id: 55, position: 2 }, { article_id: 81, position: 1 },
   ] }],
   gmag_article_views: [
     { article_id: 81, view_count: 12 },
-    { article_id: 80, view_count: 5 },
+    { article_id: 80, view_count: 25 },
   ],
 };
 
@@ -99,6 +100,13 @@ test("uses published rows, joins public profiles, orders series before rare tags
   expect(posts).toHaveLength(4);
   expect(posts[0]).toMatchObject({ reporterUsername: "writer", url: "/post/81", viewCount: 12, isLegacyStatic: false });
   expect(posts[2].viewCount).toBe(0);
+  expect(posts[2].seriesInfo).toEqual({
+    title: "독일 이야기", index: 1,
+    items: [
+      { id: 81, title: "신규 기사", url: "/post/81", key: "81", date: "2026-12-10" },
+      { id: 79, title: "4기 기사", url: posts[2].url, key: "4기/전우빈/1", date: "2026-12-10" },
+    ],
+  });
   expect(relatedArticles(posts[0], posts).map(p => p.id)).toEqual([79, 78, 80]);
 });
 
@@ -108,7 +116,7 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
   expect((await screen.findByAltText("신규 기사")).src).toBe("https://example.org/small.webp");
   expect(screen.getByLabelText("조회수 12").querySelector("svg")).toBeTruthy();
   expect(screen.getByAltText("기존 기사").src).toBe("https://example.org/80.webp");
-  expect(screen.getByLabelText("조회수 5")).toBeTruthy();
+  expect(screen.getByLabelText("조회수 25")).toBeTruthy();
   expect(screen.queryByText("비공개")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
   expect(screen.getAllByRole("img")).toHaveLength(1);
@@ -118,8 +126,26 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
   expect(screen.getAllByRole("img")).toHaveLength(1);
 });
 
+test("view sorting is stable, preserves filters and does not mutate the latest order", async () => {
+  const router = open("/postlist?utm_source=x&q=기사");
+  await screen.findByText("신규 기사");
+  const titles = () => screen.getAllByRole("heading", { level: 2 }).map(h => h.textContent);
+  const initial = titles();
+  const sort = screen.getByRole("combobox", { name: "기사 정렬" });
+  await act(async () => { fireEvent.change(sort, { target: { value: "views" } }); });
+  expect(router.state.historyAction).toBe("REPLACE");
+  expect(new URLSearchParams(router.state.location.search).get("sort")).toBe("views");
+  expect(titles()).toEqual(["기존 기사", "신규 기사", "4기 기사", "희귀 태그 기사"]);
+  await act(async () => { fireEvent.change(sort, { target: { value: "latest" } }); });
+  expect(titles()).toEqual(initial);
+  expect(router.state.location.search).toBe("?utm_source=x&q=%EA%B8%B0%EC%82%AC");
+  expect(trackPageView).toHaveBeenCalledTimes(1);
+});
+
 test("one page view per loaded DB article across all route shapes, no stale or draft views", async () => {
   const router = open("/post/81");
+  expect(screen.getByRole("status")).toBeTruthy();
+  expect(screen.getByRole("banner").style.backgroundImage).toContain(defaultImage);
   expect(trackPageView).not.toHaveBeenCalled();
   expect(await screen.findByText("본문 81")).toBeTruthy();
   expect(await screen.findByLabelText("조회수 13")).toBeTruthy();
@@ -178,6 +204,9 @@ test("a failed DB request shows a recoverable error without static data or a fal
   }));
   open("/post/전우빈/1");
   expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "기사를 불러오지 못했습니다" })).toBeTruthy();
+  expect(screen.getByRole("banner").style.backgroundImage).toContain(defaultImage);
+  expect(screen.getByRole("link", { name: "전체 기사 목록으로 돌아가기" }).pathname).toBe("/postlist");
   expect(trackPageView).not.toHaveBeenCalled();
   expect(supabase.rpc).not.toHaveBeenCalled();
 });

@@ -54,6 +54,7 @@ test("Professor Lee interview preserves the twelve topics, follow-ups, photos an
   expect(screen.getByText("그렇다면 우리가 책을 읽어야 하는 이유는 무엇일까요?")).toBeTruthy();
   expect(screen.getByText(/그게 제가 생각하는/).textContent).toContain("Ich bin Ich");
   expect(screen.queryByText("이어서 읽기")).toBeNull();
+  expect(screen.getByRole("button", { name: "기사 링크 복사" })).toBeTruthy();
 });
 
 test("Jang Chaehong interview preserves all six sections, thirteen questions, photos and credits", () => {
@@ -74,4 +75,5 @@ test("Jang Chaehong interview preserves all six sections, thirteen questions, ph
     "https://cnuint.cnu.ac.kr/cnuint/index.do"
   );
   expect(screen.queryByText("이어서 읽기")).toBeNull();
+  expect(screen.getByRole("button", { name: "기사 링크 복사" })).toBeTruthy();
 });

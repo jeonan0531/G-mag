@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { jangInterview } from "./interview";
+import ShareButton from "../../../components/ShareButton";
 import "../../../article.css";
 import "../../이군호/1/interview.css";
 
@@ -394,6 +395,7 @@ export default function Interview() {
 
         <nav className="interview-end" aria-label="인터뷰 탐색">
           <Link to="/exchange">← 인터뷰 목록</Link>
+          <ShareButton />
           <a href="#topics">목차로 ↑</a>
         </nav>
       </article>

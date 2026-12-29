@@ -13,8 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 단일 테스트 파일: `$env:CI='true'; npm test -- articlePaths` (파일명 일부로 매칭)
 - Paseo worktree 등 숨김 폴더(`.paseo`) 하위 경로에서는 CRA 기본 `npm test`가 테스트를 찾지 못할 수 있습니다(`No tests found`). 이 경우 `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'`를 사용하세요.
 - 루트 운영·회귀 테스트(Node 22+):
-  - `node --test scripts/article-views.test.mjs scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
-  - `node --test scripts/gmag-admin.test.mjs`
+  - `node --test scripts/article-views.test.mjs scripts/backfill-article-views.test.mjs scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
+  - `node --test scripts/gmag-admin.test.mjs scripts/public-reporters.test.mjs scripts/backup-bigquery-ga4.test.mjs`
   - `node --test scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`
 
 ## 백엔드 & 데이터 구조 (Supabase 공유 프로젝트)
@@ -23,7 +23,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **스키마·RLS·Storage** (`supabase/migrations/001_gmag_init.sql`):
   - 테이블: `gmag_categories`(4개 분야: `life`/`arts`/`society`/`language`), `gmag_reporters`, `gmag_articles`, `gmag_series`, `gmag_series_articles`
-  - 공개 프로필 뷰: `gmag_public_reporters` (`security_barrier = true`, `security_invoker`로 바꾸지 말 것 — `anon`은 원본 `gmag_reporters` SELECT 권한이 없음)
+  - 공개 프로필 뷰: `gmag_public_reporters` (`security_barrier = true`, `security_invoker`로 바꾸지 말 것 — `anon`은 원본 `gmag_reporters` SELECT 권한이 없음). 추가 마이그레이션 `004_gmag_public_reporters_visibility.sql` 적용 시 발행 기사가 없는 운영진(`role = 'admin'`)과 비활성 계정은 공개 기자단에서 제외되며, 발행 기사가 있는 작성자는 기사 상세 호환을 위해 유지됨
   - Storage 버킷: `gmag-article-images`(5MiB, WebP/JPEG/PNG), `gmag-avatars`(2MiB, WebP/JPEG/PNG). 공개 URL 다운로드만 허용하고 객체 목록 조회·쓰기는 본인 경로(`<reporter_id>/_%`) 및 운영진으로 제한하며, `AS RESTRICTIVE` 정책에 타 앱 버킷 short-circuit 통과가 적용되어 있음
   - **이미 운영 DB에 적용 및 64편 이관이 완료**되어 있으므로 `001_gmag_init.sql`과 `scripts/migrate-legacy-articles.mjs`를 운영 DB에 재실행하지 마세요 (웹에서 삭제한 기존 기사가 복원될 수 있음).
 - **인증 (`src/contexts/AuthContext.jsx`, `src/lib/authIdentity.js`)**:
@@ -40,6 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **보안 감사 로그 & 운영 모니터링** (`supabase/migrations/002_gmag_audit_logs.sql`, `scripts/monitoring/`, `.github/workflows/`):
   - `002_gmag_audit_logs.sql`: `gmag_audit_logs` 테이블(RLS: 활성 운영진 SELECT만, `service_role` SELECT/INSERT만), `gmag_reporters`/`gmag_articles` 변경 트리거, `@gmag.local` 전용 `gmag_security_summary`·`gmag_prune_audit_logs`(180일 보관 정리) RPC 추가 (`001`은 재실행 금지, `002`만 1회 추가 적용)
   - `scripts/monitoring/`: Node 22 내장 모듈 전용(외부 의존성 0) 일일 브리핑(`daily-monitor.mjs`), 주간 리포트+독립 HTML 대시보드 첨부(`weekly-report.mjs`, `weeklyHtmlReport.mjs`), GA4 Data API(`ga4.mjs`), 사이트 헬스체크(`healthCheck.mjs`), 보안 점검(`securityCheck.mjs`), Gemini 선택/규칙 기반 개선 제안(`advisor.mjs`), 텔레그램 발송(`telegram.mjs`)
+  - BigQuery GA4 백업(`scripts/backup-bigquery-ga4.mjs`): Node 22 내장 모듈 전용, 60일 만료 점검(`--status`) 및 `.backups/bigquery/`(Git 제외) 날짜별 JSONL 로컬 백업 지원
   - GitHub Actions(`.github/workflows/daily-monitor.yml`, `weekly-report.yml`): 매일 09:17 KST 일일 브리핑(최근 26시간 보안 조회), 매주 월요일 09:23 KST 주간 리포트+HTML 첨부 발송. 공개 저장소 CI 로그에 기사 제목·아이디·본문·비밀값 출력 금지
 
 ## 프론트엔드 라우트 & 기사/기자 흐름
@@ -50,10 +51,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **URL 규칙 (`src/articlePaths.js`, `src/App.js`)**:
   - 신규 기사: `/post/:id` (15자리 이하 숫자 ID)
   - 기존 64편 공개 URL 100% 유지: `/post/:name/:id`, `/post/:cohort/:name/:id` (`legacy_directory` 매핑). 기존 기사를 숫자 ID로 열면 정규 URL로 `replace` 리다이렉트
-  - 공개 기자단: `/reporters` (`ReportersPage.jsx`), `/reporter/:username` (`ReporterProfile.jsx`, 소문자 정규화)
+  - 공개 기자단: `/reporters` (`ReportersPage.jsx`, 상단 배경 마스트헤드 + 투명 헤더), `/reporter/:username` (`ReporterProfile.jsx`, 소문자 정규화, 남색 `desk-nav`)
+  - 전체 기사 목록(`/postlist`): 분야 탭 + 다중 단어 검색(`q`) + 최신순/조회수순 정렬(`sort`), 필터 변경은 GA4 `page_view`에서 제외하고 `q`는 GA 경로에서 제거
+  - 기사 독자 UX: `SeriesNav.jsx`(연작 이전·다음 편 및 목차), `ShareButton.jsx`(`origin + pathname` 복사 및 `article_share` 이벤트), `ScrollToTopButton.jsx`(공개 화면 400px 이상 표시)
   - 기자 스튜디오(보호 라우트, 지연 로딩): `/login`, `/studio`, `/studio/write`, `/studio/edit/:id`, `/studio/profile`
   - 운영진 화면(운영진 전용, 지연 로딩): `/admin` (`AdminRoute.jsx` + `Admin.jsx`: 기자·전체 기사·연작 관리)
-  - 정적 유지 페이지: `/about`, `/exchange`(이군호 교수님 퇴임 인터뷰 `src/pages/이군호/1/` 포함), `/memoir`, `/quiz`
+  - 정적 유지 페이지: `/about`, `/exchange`(이군호 교수님 퇴임 인터뷰 `src/pages/이군호/1/`, 장채홍 교환학생 인터뷰 `src/pages/장채홍/1/` 포함), `/memoir`, `/quiz`(홈 버튼 제거, 직접 URL 호환 유지)
 - **데이터 서비스 & 보안**:
   - `src/services/articles.js`, `src/services/reporters.js`, `src/services/admin.js`
   - 본문 렌더링은 `src/lib/sanitizeHtml.js`(DOMPurify)를 거치며, 신뢰 도메인(YouTube/Google Maps) `iframe`만 허용. 프로필 외부 링크는 `src/lib/safeLinks.js`로 `https:`/`mailto:`만 허용

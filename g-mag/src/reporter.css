@@ -178,7 +178,7 @@ header.masthead .reporter-byline { color: inherit; text-decoration: underline; t
   margin-bottom: 0.5rem;
 }
 .desk p:not(:where(.card-text, .article-body p)) { margin: 1rem 0; }
-.desk .desk-lead { max-width: 46rem; margin: -1.1rem 0 2rem; color: var(--ink-soft); font-size: 1.05rem; }
+.desk.reporters-page { margin-top: 0; }
 .desk .desk-hint { margin: 0; color: var(--ink-muted); font-size: 0.875rem; line-height: 1.65; }
 .desk :is(a, button, input, select, textarea):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 

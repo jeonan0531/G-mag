@@ -100,38 +100,70 @@ test("tracks initial article, navigation and back once each with correct titles 
   }
 });
 
-test("switching the article list category is not a new page view", async () => {
+describe("article list page views", () => {
   const originalEnv = process.env;
-  process.env = {
-    ...originalEnv,
-    NODE_ENV: "production",
-    REACT_APP_GA_MEASUREMENT_ID: "G-TEST123",
-    REACT_APP_GA_HOSTNAME: window.location.hostname,
-  };
-  // The analytics module stays initialized from the previous test, so restore the gtag queue it expects.
-  window.dataLayer = [];
-  window.gtag = function gtag() { window.dataLayer.push(arguments); };
-  const router = createMemoryRouter([{ path: "*", element: <AnalyticsTracker /> }], { initialEntries: ["/"] });
-  const views = () => window.dataLayer.filter((command) => command[0] === "event" && command[1] === "page_view");
-  let view;
-  try {
-    view = render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+  const originalTitle = document.title;
+  const views = () => window.dataLayer.filter(command => command[1] === "page_view");
+  let router;
+
+  beforeEach(() => {
+    process.env = {
+      ...originalEnv,
+      NODE_ENV: "production",
+      REACT_APP_GA_MEASUREMENT_ID: "G-TEST123",
+      REACT_APP_GA_HOSTNAME: window.location.hostname,
+    };
+    // The analytics module can still be initialized from an earlier test.
+    window.dataLayer = [];
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+  });
+
+  afterEach(() => {
+    router.dispose();
+    process.env = originalEnv;
+    document.title = originalTitle;
+    delete window.gtag;
+    delete window.dataLayer;
+    removeAnalyticsScripts();
+  });
+
+  function open(entry) {
+    router = createMemoryRouter([{ path: "*", element: <AnalyticsTracker /> }], { initialEntries: [entry] });
+    render(<StrictMode><RouterProvider router={router} /></StrictMode>);
+  }
+
+  test.each([
+    ["/postlist?q=private", "/postlist"],
+    ["/postlist?q=private&utm_source=instagram&category=life&sort=views&q=second&fbclid=ref",
+      "/postlist?utm_source=instagram&category=life&sort=views&fbclid=ref"],
+  ])("opening %s and returning from an article omit q only from GA4", async (entry, trackedPath) => {
+    open(entry);
+    await act(async () => { await router.navigate("/post/이지혁/2"); });
+    await act(async () => { await router.navigate(-1); });
+    const publicUrl = window.location.origin + trackedPath;
+    expect(views()).toHaveLength(3);
+    expect(views()[0][2].page_location).toBe(publicUrl);
+    expect(views()[1][2].page_referrer).toBe(publicUrl);
+    expect(views()[2][2].page_location).toBe(publicUrl);
+    expect(router.state.location.pathname + router.state.location.search).toBe(entry);
+  });
+
+  test("filters preserve the page view while external parameters still trigger tracking", async () => {
+    open("/");
     expect(views()).toHaveLength(1);
     await act(async () => { await router.navigate("/postlist?category=life"); });
     expect(views()).toHaveLength(2);
     expect(views()[1][2].page_location).toBe(window.location.origin + "/postlist?category=life");
     await act(async () => { await router.navigate("/postlist?category=arts", { replace: true }); });
     expect(views()).toHaveLength(2);
-    await act(async () => { await router.navigate("/postlist", { replace: true }); });
-    expect(views()).toHaveLength(2);
-    await act(async () => { await router.navigate("/"); });
+    for (const query of ["?category=arts&q=abc", "?q=abc&sort=views", "?q=abc", ""]) {
+      await act(async () => { await router.navigate("/postlist" + query, { replace: true }); });
+      expect(views()).toHaveLength(2);
+    }
+    await act(async () => { await router.navigate("/postlist?utm_source=x&q=abc"); });
     expect(views()).toHaveLength(3);
-  } finally {
-    if (view) view.unmount();
-    router.dispose();
-    process.env = originalEnv;
-    delete window.gtag;
-    delete window.dataLayer;
-    removeAnalyticsScripts();
-  }
+    expect(views()[2][2].page_location).toBe(window.location.origin + "/postlist?utm_source=x");
+    await act(async () => { await router.navigate("/"); });
+    expect(views()).toHaveLength(4);
+  });
 });

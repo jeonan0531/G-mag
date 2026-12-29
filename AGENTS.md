@@ -5,12 +5,12 @@
 `g-mag/` contains the React 18 magazine app, built with Create React App, React Router 6, Bootstrap 5, Supabase, and Tiptap v2.
 
 - `g-mag/src/pages/`: route components (reader pages, `/reporters`, `/reporter/:username`, `/login`, `/studio*`, `/admin`) and preserved legacy static article folders used for static fallback.
-- `g-mag/src/components/`: shared UI, navigation, analytics, route guards (`ProtectedRoute`, `AdminRoute`), WYSIWYG editor (`ArticleEditor`, `ArticleMetadata`), and admin tab panels.
+- `g-mag/src/components/`: shared UI (`SeriesNav`, `ShareButton`, `ScrollToTopButton`, `CategoryTabs`, `ViewCount`), analytics, route guards (`ProtectedRoute`, `AdminRoute`), WYSIWYG editor (`ArticleEditor`, `ArticleMetadata`), and admin tab panels.
 - `g-mag/src/contexts/`, `hooks/`, `lib/`, `services/`: auth state, data fetching/CRUD services (`articles`, `reporters`, `admin`), Supabase client, HTML sanitization (`sanitizeHtml`), safe URL validation (`safeLinks`), WebP image compression/upload (`imageUpload`), and Tiptap extensions.
 - `g-mag/src/styles.css`, `article.css`, `reporter.css`, `studio.css`, `admin.css`: theme, article, reporter, studio, and admin styles.
 - `g-mag/public/`: static assets and the HTML shell. Tests sit beside source files.
-- `supabase/`: PostgreSQL/RLS/Storage migrations (`migrations/001_gmag_init.sql`, additive security audit migration `migrations/002_gmag_audit_logs.sql`, additive article views migration `migrations/003_gmag_article_views.sql`), function config (`config.toml`), and `functions/gmag-admin/` Edge Function.
-- `scripts/`: operator CLI (`manage-reporter.mjs`), legacy migration script (`migrate-legacy-articles.mjs`), Telegram/GA4/security monitoring & reporting scripts (`scripts/monitoring/`), and Node.js regression tests.
+- `supabase/`: PostgreSQL/RLS/Storage migrations (`migrations/001_gmag_init.sql`, additive security audit migration `migrations/002_gmag_audit_logs.sql`, additive article views migration `migrations/003_gmag_article_views.sql`, additive public reporters visibility migration `migrations/004_gmag_public_reporters_visibility.sql`), function config (`config.toml`), and `functions/gmag-admin/` Edge Function.
+- `scripts/`: operator CLI (`manage-reporter.mjs`), legacy migration script (`migrate-legacy-articles.mjs`), GA4 view backfill (`backfill-article-views.mjs`), BigQuery 60-day expiry check/backup (`backup-bigquery-ga4.mjs`), Telegram/GA4/security monitoring & reporting scripts (`scripts/monitoring/`), and Node.js regression tests.
 - `.github/workflows/`: scheduled GitHub Actions for daily Telegram briefing (`daily-monitor.yml`) and weekly summary + HTML dashboard report (`weekly-report.yml`).
 - `docs/`: proposed designs and analytics reports; these are not finalized requirements.
 
@@ -25,7 +25,7 @@ Run `cd g-mag` first (Node 22+, see `g-mag/.nvmrc`); the root lockfile is unused
 - `$env:CI='true'; npm test` (PowerShell) or `npm test -- --watchAll=false`: run Jest tests once.
 - `npm test -- --watchAll=false articlePaths`: run matching tests only.
 - Inside hidden-folder worktrees (such as `.paseo`), CRA's default Jest glob may report `No tests found`; run `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'` instead.
-- From repo root (Node 22+): `node --test scripts/article-views.test.mjs scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs scripts/gmag-admin.test.mjs scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`.
+- From repo root (Node 22+): `node --test scripts/article-views.test.mjs scripts/backfill-article-views.test.mjs scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs scripts/gmag-admin.test.mjs scripts/public-reporters.test.mjs scripts/backup-bigquery-ga4.test.mjs scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`.
 
 ## Coding Style & Naming Conventions
 

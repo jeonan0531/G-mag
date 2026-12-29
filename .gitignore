@@ -7,3 +7,4 @@
 /german-magazine-*.json
 *.stackdump
 supabase/.temp/
+.backups/

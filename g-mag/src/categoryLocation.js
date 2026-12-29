@@ -1,12 +1,11 @@
-// True when the article list stays open and only its ?category= filter changes.
-// Such a change is a filter, not a new page: no page view and no scroll reset.
-export function isPostListCategoryChange(prev, next) {
+// Local list controls should neither reset the scroll position nor record another page view.
+export function isPostListFilterChange(prev, next) {
   const isPostList = ({ pathname }) => pathname.replace(/\/+$/, "").toLowerCase() === "/postlist";
-  if (!prev || !isPostList(prev) || !isPostList(next)) return false;
-  const prevParams = new URLSearchParams(prev.search);
-  const nextParams = new URLSearchParams(next.search);
-  if (prevParams.get("category") === nextParams.get("category")) return false;
-  prevParams.delete("category");
-  nextParams.delete("category");
-  return prevParams.toString() === nextParams.toString();
+  if (!prev || !isPostList(prev) || !isPostList(next) || prev.search === next.search) return false;
+  const externalParams = search => {
+    const params = new URLSearchParams(search);
+    for (const key of ["category", "q", "sort"]) params.delete(key);
+    return params.toString();
+  };
+  return externalParams(prev.search) === externalParams(next.search);
 }

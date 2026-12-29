@@ -21,7 +21,7 @@ test("selecting another tab reports its id; re-selecting the current tab does no
 });
 
 test("the header keeps the magazine image and subtitle for all and switches per category", () => {
-  expect(categoryHeader("all").subtitle).toBe("충남대학교 독어독문학과 웹메거진 동아리");
+  expect(categoryHeader("all").subtitle).toBe("충남대학교 독어독문학과 웹매거진 동아리");
   expect(categoryHeader("language").subtitle).toBe("독일어와 독일의 교육, 유학 이야기");
   const urls = ["all", "life", "arts", "society", "language"].map(id => categoryHeader(id).backgroundUrl);
   expect(new Set(urls).size).toBe(5);

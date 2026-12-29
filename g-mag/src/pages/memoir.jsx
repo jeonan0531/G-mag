@@ -1,20 +1,18 @@
-import Footer from "./Footer";
-import Header from "./Header";
 import Title from "./Title";
 
-export default function MemoirPage(props) {
+export default function MemoirPage() {
   return (
     <>
       <Title
         title="Rückblick"
         subtitle="German Magazine · 5. März 2024"
-        heading="post-heading"
-        subheading="meta"
+        heading="page-heading"
+        subheading="subheading"
       />
-      <article class="mb-4">
-        <div class="container px-4 px-lg-5">
-          <div class="row gx-4 gx-lg-5 justify-content-center">
-            <div class="col-md-10 col-lg-8 col-xl-7">
+      <article className="mb-4">
+        <div className="container px-4 px-lg-5">
+          <div className="row gx-4 gx-lg-5 justify-content-center">
+            <div className="col-md-10 col-lg-8 col-xl-7">
               <p>
                 젊은 매거진의 예비 독자 여러분! 개발파트를 맡고 있는 J입니다.
                 <br />
@@ -33,6 +31,7 @@ export default function MemoirPage(props) {
                 sizes="(max-width: 600px) 380px, 800px"
                 className="responsive-image"
                 src={require("./회고/회고 11.jpg")}
+                alt="젊은 매거진 동아리원 일곱 명이 함께한 화상 회의"
               />
               <br />
               <br />
@@ -54,9 +53,10 @@ export default function MemoirPage(props) {
          800px"
                 className="responsive-image"
                 src={require("./회고/회고 6.jpg")}
+                alt="주차별 활동 계획을 표로 정리한 학습동아리 기획서"
               />
               <br />
-              <blockquote class="blockquote">
+              <blockquote className="blockquote">
                 (당시 저희의 기획서입니다!)
               </blockquote>
               <p>
@@ -75,9 +75,10 @@ export default function MemoirPage(props) {
          800px"
                 className="responsive-image"
                 src={require("./회고/회고 1.jpg")}
+                alt="기자별 기사 주제와 원고 진행 상황을 공유하는 스프레드시트"
               />
               <br />
-              <blockquote class="blockquote">
+              <blockquote className="blockquote">
                 회의(주제공유)-초안 작성-피드백 및 최종본 작성-웹사이트 개제의
                 순서로 진행됩니다
               </blockquote>
@@ -101,9 +102,10 @@ export default function MemoirPage(props) {
          800px"
                 className="responsive-image"
                 src={require("./회고/회고 10.jpg")}
+                alt="기사 주제와 초안에 대해 팀원들이 주고받은 댓글 모음"
               />
               <br />
-              <blockquote class="blockquote">
+              <blockquote className="blockquote">
                 글에 대한 다양한 반응은 기자에게 큰 원동력이 됩니다.
               </blockquote>
               <p>

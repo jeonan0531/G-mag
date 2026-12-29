@@ -2,6 +2,8 @@ import Title from "./Title";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import useArticles from "../hooks/useArticles";
+import SeriesNav from "../components/SeriesNav";
+import ShareButton from "../components/ShareButton";
 import ViewCount from "../components/ViewCount";
 import { recordArticleView } from "../lib/articleViews";
 import { sanitizeHtml } from "../lib/sanitizeHtml";
@@ -30,11 +32,15 @@ export default function PostPage() {
     });
     return () => { active = false; };
   }, [post, redirecting]);
-  if (loading) return <main className="container py-5 my-5" role="status">기사를 불러오는 중입니다…</main>;
-  if (error) return <main className="container py-5 my-5" role="alert">
-    <p>기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
-    <Link to="/postlist">전체 기사 목록으로 돌아가기</Link>
-  </main>;
+  if (loading || error) return <>
+    <Title title={error ? "기사를 불러오지 못했습니다" : undefined} />
+    <main className="container text-center mb-5" role={loading ? "status" : "alert"}>
+      {loading ? "기사를 불러오는 중입니다…" : <>
+        <p>기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+        <Link to="/postlist">전체 기사 목록으로 돌아가기</Link>
+      </>}
+    </main>
+  </>;
   if (!post) return <>
     <Title title="기사를 찾을 수 없습니다" subtitle="기사 주소를 다시 확인해 주세요." />
     <main className="container text-center mb-5"><Link to="/postlist">전체 기사 목록으로 돌아가기</Link></main>
@@ -59,6 +65,8 @@ export default function PostPage() {
             {Content ? <Content /> : (
               <article className="article-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(post.contentHtml) }} />
             )}
+            <SeriesNav key={post.url} seriesInfo={post.seriesInfo} />
+            <ShareButton key={`share-${post.url}`} />
             <RelatedArticles post={post} posts={posts} />
           </Suspense>
         </div>

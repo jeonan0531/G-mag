@@ -25,13 +25,6 @@ export default function HomePage() {
         backgroundUrl={header.backgroundUrl} className="masthead--with-tabs" />
       <CategoryTabs selected={category} onSelect={selectCategory} />
       <Container>
-        <div className="col-12 d-flex justify-content-center mb-4">
-          <Link className="btn text-uppercase btn-lg custom-button" to="/quiz">
-            <i className="fas fa-graduation-cap mr-2" aria-hidden="true"></i>
-            🔔도전! 독문벨 준비하러가기!📖
-            <i className="fas fa-graduation-cap mr-2" aria-hidden="true"></i>
-          </Link>
-        </div>
         {loading && <p role="status">기사를 불러오는 중입니다…</p>}
         {error && <p role="alert">기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
         {filterByCategory(posts, category).slice(0, 9).map(post => (

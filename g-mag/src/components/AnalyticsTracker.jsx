@@ -4,7 +4,7 @@ import useArticles from "../hooks/useArticles";
 import useReporters from "../hooks/useReporters";
 import { reporterRedirectPath } from "../services/reporters";
 import { markPrivateNavigation, trackPageView } from "../analytics";
-import { isPostListCategoryChange } from "../categoryLocation";
+import { isPostListFilterChange } from "../categoryLocation";
 import { leeInterview } from "../pages/이군호/1/interview";
 import { jangInterview } from "../pages/장채홍/1/interview";
 
@@ -56,10 +56,17 @@ export default function AnalyticsTracker() {
       return;
     }
     if (previous?.pathname === pathname && previous.search === search && previous.pageTitle === pageTitle) return;
-    if (!pageTitle || isPostListCategoryChange(previous, { pathname, search })) return;
+    if (!pageTitle || isPostListFilterChange(previous, { pathname, search })) return;
 
     document.title = pageTitle;
-    trackPageView({ pagePath: pathname + search, pageTitle });
+    let pagePath = pathname + search;
+    if (path === "/postlist") {
+      const params = new URLSearchParams(search);
+      params.delete("q");
+      const query = params.toString();
+      pagePath = query ? `${pathname}?${query}` : pathname;
+    }
+    trackPageView({ pagePath, pageTitle });
   }, [pathname, search, pageTitle, privateArea, path, missingProfile, error]);
 
   return null;

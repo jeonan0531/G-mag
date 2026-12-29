@@ -16,7 +16,13 @@ test("starts on all: latest nine articles, the full-list link and the magazine s
   renderHome();
   expect(cardTitles()).toEqual(reporters.slice(0, 9).map(post => post.title));
   expect(screen.getByRole("link", { name: "더 많은 글이 궁금하다면? →" }).getAttribute("href")).toBe("/postlist");
-  expect(screen.getByText("충남대학교 독어독문학과 웹메거진 동아리")).toBeTruthy();
+  expect(screen.getByText("충남대학교 독어독문학과 웹매거진 동아리")).toBeTruthy();
+});
+
+test("home no longer promotes the quiz", () => {
+  renderHome();
+  expect(screen.queryByText(/독문벨/)).toBeNull();
+  expect(screen.getAllByRole("link").some(link => link.pathname === "/quiz")).toBe(false);
 });
 
 test("choosing a category shows its latest articles, a category link and its subtitle", () => {
