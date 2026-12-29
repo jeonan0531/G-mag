@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { articleDirectory, articleUrl } from "../articlePaths";
-import { formatViewCount } from "../lib/articleViews";
+import ViewCount from "../components/ViewCount";
 
 function staticImage(directory) {
   try {
@@ -16,10 +16,9 @@ export default function PreviewPost({ post, to, title, meta, cohort, bgImg, imag
     to = post.url ?? articleUrl(post);
     title = post.title;
     cohort = post.cohort;
-    const viewLabel = formatViewCount(post.viewCount);
     meta = <>
       {post.reporter} 기자 / <span className="article-meta-date">{post.date}</span>
-      {viewLabel && <>{" "}<span className="article-view-count">· {viewLabel}</span></>}
+      {post.viewCount != null && <>{" "}<ViewCount count={post.viewCount} separator /></>}
     </>;
     imageUrl = post.thumbnailImageUrl || post.coverImageUrl;
     if (post.isLegacyStatic !== false) bgImg = `./${articleDirectory(post)}/`;

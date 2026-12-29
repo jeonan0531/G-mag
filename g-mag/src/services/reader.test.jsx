@@ -106,13 +106,13 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
   const router = open("/");
   expect(screen.getByRole("status")).toBeTruthy();
   expect((await screen.findByAltText("신규 기사")).src).toBe("https://example.org/small.webp");
-  expect(screen.getByText(/조회 12/)).toBeTruthy();
+  expect(screen.getByLabelText("조회수 12").querySelector("svg")).toBeTruthy();
   expect(screen.getByAltText("기존 기사").src).toBe("https://example.org/80.webp");
-  expect(screen.getByText(/조회 5/)).toBeTruthy();
+  expect(screen.getByLabelText("조회수 5")).toBeTruthy();
   expect(screen.queryByText("비공개")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
   expect(screen.getAllByRole("img")).toHaveLength(1);
-  expect(screen.getByText(/조회 0/)).toBeTruthy();
+  expect(screen.getByLabelText("조회수 0")).toBeTruthy();
   await act(async () => { await router.navigate("/postlist?category=life"); });
   expect(await screen.findByAltText("신규 기사")).toBeTruthy();
   expect(screen.getAllByRole("img")).toHaveLength(1);
@@ -122,7 +122,7 @@ test("one page view per loaded DB article across all route shapes, no stale or d
   const router = open("/post/81");
   expect(trackPageView).not.toHaveBeenCalled();
   expect(await screen.findByText("본문 81")).toBeTruthy();
-  expect(await screen.findByText(/조회 13/)).toBeTruthy();
+  expect(await screen.findByLabelText("조회수 13")).toBeTruthy();
   expect(supabase.rpc).toHaveBeenCalledTimes(1);
   expect(supabase.rpc).toHaveBeenCalledWith("gmag_increment_article_view", { p_article_id: 81 });
   expect(screen.getByText("본문 81").hasAttribute("onclick")).toBe(false);
@@ -154,7 +154,7 @@ test.each([80, 79])("replaces numeric alias %i and records only the canonical pa
   const expectedViews = (tables.gmag_article_views.find(item => item.article_id === id)?.view_count ?? 0) + 1;
   const router = open(`/post/${id}?utm_source=mail#body`);
   await waitFor(() => expect(trackPageView).toHaveBeenCalledTimes(1));
-  expect(await screen.findByText(new RegExp(`조회 ${expectedViews}`))).toBeTruthy();
+  expect(await screen.findByLabelText(`조회수 ${expectedViews}`)).toBeTruthy();
   expect(supabase.rpc).toHaveBeenCalledTimes(1);
   expect(supabase.rpc).toHaveBeenCalledWith("gmag_increment_article_view", { p_article_id: id });
   expect(router.state.historyAction).toBe("REPLACE");
@@ -188,6 +188,6 @@ test("missing view table degrades gracefully without blocking article rendering"
     : query(table));
   open("/post/81");
   expect(await screen.findByText("본문 81")).toBeTruthy();
-  expect(screen.queryByText(/조회 /)).toBeNull();
+  expect(screen.queryByLabelText(/조회수 /)).toBeNull();
   expect(supabase.rpc).not.toHaveBeenCalled();
 });

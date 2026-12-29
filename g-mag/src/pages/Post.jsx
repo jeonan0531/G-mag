@@ -2,7 +2,8 @@ import Title from "./Title";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import useArticles from "../hooks/useArticles";
-import { formatViewCount, recordArticleView } from "../lib/articleViews";
+import ViewCount from "../components/ViewCount";
+import { recordArticleView } from "../lib/articleViews";
 import { sanitizeHtml } from "../lib/sanitizeHtml";
 import RelatedArticles from "./RelatedArticles";
 import "../article.css";
@@ -44,13 +45,12 @@ export default function PostPage() {
   const displayedViews = recordedView?.id === post.id
     ? Math.max(recordedView.count, post.viewCount ?? 0)
     : post.viewCount;
-  const viewLabel = formatViewCount(displayedViews);
   return <>
     <Title image={directory ? `./${directory}/` : undefined} backgroundUrl={post.coverImageUrl} title={post.title}
       subtitle={<>{post.cohort && `${post.cohort} · `}
         <Link className="reporter-byline" to={`/reporter/${post.reporterUsername}`}>{post.reporter} 기자</Link>
         {" · "}<span className="article-meta-date">{post.date}</span>
-        {viewLabel && <>{" "}<span className="article-view-count">· {viewLabel}</span></>}</>}
+        {displayedViews != null && <>{" "}<ViewCount count={displayedViews} separator /></>}</>}
       className={post.cohort ? "cohort-heading" : ""} />
     <main className="container px-4 px-lg-5">
       <div className="row gx-4 gx-lg-5 justify-content-center">

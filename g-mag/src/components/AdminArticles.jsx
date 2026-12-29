@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { articleUrl } from "../articlePaths";
 import { draftKey, removeDraft } from "../lib/articleDraft";
-import { formatViewCount } from "../lib/articleViews";
+import ViewCount from "./ViewCount";
 import { togglePublication } from "../services/admin";
 import { deleteArticle } from "../services/articles";
 
@@ -39,7 +39,7 @@ export default function AdminArticles({ articles, reporters, me, busy, run }) {
       const published = post.status === "published";
       const action = published ? "임시저장 전환" : "발행";
       const title = post.title.trim() || "제목 없는 초안";
-      const viewLabel = (published || (post.viewCount ?? 0) > 0) ? formatViewCount(post.viewCount) : null;
+      const showViews = (published || (post.viewCount ?? 0) > 0) && post.viewCount != null;
       return <article className="admin-row" key={post.id} aria-label={title}>
         <div>
           <span className={"studio-badge " + post.status}>{published ? "발행됨" : "임시저장"}</span>
@@ -47,7 +47,7 @@ export default function AdminArticles({ articles, reporters, me, busy, run }) {
           <div className="admin-meta">
             <span>{post.author.name}</span><span>{post.cohort || "기존"}</span><span>{post.category?.name || "분야 미지정"}</span>
             <time dateTime={post.published_at}>{published ? "발행일" : "발행 예정일"} {post.published_at}</time>
-            {viewLabel && <span className="article-view-count">{viewLabel}</span>}
+            {showViews && <ViewCount count={post.viewCount} />}
           </div>
         </div>
         <div className="studio-buttons">

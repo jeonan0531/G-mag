@@ -42,7 +42,10 @@
 .studio-badge.published { background: var(--success-soft); border-color: var(--success-rule); color: var(--success); }
 .desk .studio-item h2 { margin: .4rem 0 .2rem; font-size: 1.15rem; }
 .studio-item small { display: block; font-size: .88rem; color: var(--ink-muted); }
-.studio-item time, .article-view-count, .article-meta-date { white-space: nowrap; }
+.studio-item time, .article-meta-date { white-space: nowrap; }
+.article-view-count { display: inline-flex; align-items: center; gap: .26em; white-space: nowrap; }
+.article-view-sep { margin-right: .14em; }
+.article-view-icon { width: 1em; height: 1em; flex: none; }
 .studio-item-actions { gap: .4rem; }
 
 /* Profile */

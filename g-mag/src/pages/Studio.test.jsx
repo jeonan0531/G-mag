@@ -91,11 +91,11 @@ test("shows a light author-only dashboard, filters statuses, preserves legacy UR
   expect(await screen.findByText("제목 없는 초안")).toBeTruthy();
   expect(selects.mock.calls[0][0]).not.toMatch(/content_/);
   expect(screen.queryByText("다른 기자")).toBeNull();
-  expect(screen.getByText(/조회 27/)).toBeTruthy();
+  expect(screen.getByLabelText("조회수 27").querySelector("svg")).toBeTruthy();
   expect(decodeURIComponent(screen.getByText("보기").pathname)).toBe("/post/전우빈/1");
   click("임시저장 1");
   expect(screen.queryByText("기존 기사")).toBeNull();
-  expect(screen.queryByText(/조회 /)).toBeNull();
+  expect(screen.queryByLabelText(/조회수 /)).toBeNull();
   expect(screen.getByText("수정").pathname).toBe("/studio/edit/2");
   click("발행됨 1");
   window.confirm.mockReturnValueOnce(false);

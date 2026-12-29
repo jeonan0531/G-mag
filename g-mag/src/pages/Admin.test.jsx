@@ -154,7 +154,7 @@ test("combines search and filters, preserves URLs and confirms status changes an
   change("검색", "여행");
   change("작성 기자", "writer");
   expect(screen.getByText("기사 1편")).toBeTruthy();
-  expect(screen.getByText("조회 41")).toBeTruthy();
+  expect(screen.getByLabelText("조회수 41").querySelector("svg")).toBeTruthy();
   expect(decodeURIComponent(screen.getByText("보기").pathname)).toBe("/post/기자A/2");
   expect(screen.getByText("수정").pathname).toBe("/studio/edit/2");
   click("임시저장 전환");

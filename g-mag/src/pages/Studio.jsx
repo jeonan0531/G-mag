@@ -4,7 +4,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { Avatar, Cohorts } from "../components/ReporterInfo";
 import { fetchMyArticles, deleteArticle } from "../services/articles";
 import { draftKey, removeDraft } from "../lib/articleDraft";
-import { formatViewCount } from "../lib/articleViews";
+import ViewCount from "../components/ViewCount";
 import { requestError } from "../lib/requestError";
 import { articleUrl } from "../articlePaths";
 import { CATEGORIES } from "../articleMeta";
@@ -81,13 +81,13 @@ export default function Studio() {
         const image = post.thumbnail_image_url || post.cover_image_url;
         const published = post.status === "published";
         const url = articleUrl({ id: post.id, legacyDirectory: post.legacy_directory ?? null });
-        const viewLabel = (published || (post.viewCount ?? 0) > 0) ? formatViewCount(post.viewCount) : null;
+        const showViews = (published || (post.viewCount ?? 0) > 0) && post.viewCount != null;
         return <article key={post.id} className="studio-item">
           {image ? <img src={image} loading="lazy" alt="" /> : <span className="studio-placeholder" aria-hidden="true">G</span>}
           <div>
             <span className={`studio-badge ${post.status}`}>{published ? "발행됨" : "임시저장"}</span>
             <h2>{post.title.trim() || "제목 없는 초안"}</h2>
-            <small>{CATEGORIES.find(c => c.id === post.category_id)?.name || "분야 미지정"} · <time dateTime={post.published_at}>{published ? "발행일" : "발행 예정일"} {post.published_at}</time>{viewLabel && <>{" "}<span className="article-view-count">· {viewLabel}</span></>}</small>
+            <small>{CATEGORIES.find(c => c.id === post.category_id)?.name || "분야 미지정"} · <time dateTime={post.published_at}>{published ? "발행일" : "발행 예정일"} {post.published_at}</time>{showViews && <>{" "}<ViewCount count={post.viewCount} separator /></>}</small>
           </div>
           <div className="studio-item-actions">
             {published && <Link className="desk-action secondary compact" to={url}>보기</Link>}
