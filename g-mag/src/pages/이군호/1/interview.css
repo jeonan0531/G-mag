@@ -62,7 +62,7 @@
 .interview-body li::marker { color: #647575; }
 .interview-body li a { display: block; text-decoration: none; padding: .2rem; }
 .interview-body li a:hover { text-decoration: underline; }
-.interview-body :is(h2, details) { scroll-margin-top: 5rem; }
+.interview-body :is(h2, details, .interview-question) { scroll-margin-top: 5rem; }
 .interview-body h2 {
   color: #103b42;
   text-wrap: balance;
@@ -87,11 +87,25 @@
   font-weight: 600;
   color: #193f46;
 }
+.interview-answer + .interview-question { margin-top: 2.25rem; }
 .interview-question .interview-speaker { color: var(--article-accent); }
 .interview-body figure { margin: 2.5rem auto; }
 .interview-body figure img { width: 100%; }
+.interview-body .article-photo-pair { margin: 2.5rem 0; }
+.interview-body .article-photo-pair figure { margin: 0; }
 .interview-body .interview-portrait img { max-width: min(100%, 30rem); }
 .interview-body figcaption { text-wrap: balance; }
+.interview-credits {
+  margin-top: 3rem;
+  padding: 1.25rem 1.4rem;
+  background: #f0f7f8;
+  border-left: 3px solid var(--article-accent);
+  font-size: .95rem;
+  line-height: 1.75;
+}
+.interview-credits p { margin: 0 0 .35rem; }
+.interview-credits p:last-child { margin-bottom: 0; }
+.interview-credits-link { margin-top: .75rem; }
 .interview-end {
   display: flex;
   justify-content: space-between;

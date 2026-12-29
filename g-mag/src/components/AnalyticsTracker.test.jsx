@@ -65,26 +65,30 @@ test("tracks initial article, navigation and back once each with correct titles 
     expect(getViews()[5][2].page_title).toBe("이군호 교수 정년퇴임 기념 인터뷰 | German Magazine");
     await act(async () => { await router.navigate("/exchange/professor-lee#q8"); });
     expect(getViews()).toHaveLength(6);
+    await act(async () => { await router.navigate("/exchange/jang-chaehong"); });
+    expect(getViews()[6][2].page_title).toBe("24학번 장채홍 선배의 독일 교환학생 인터뷰 | German Magazine");
+    await act(async () => { await router.navigate("/exchange/jang-chaehong#s4"); });
+    expect(getViews()).toHaveLength(7);
 
     await act(async () => { await router.navigate("/reporters"); });
-    expect(getViews()[6][2].page_title).toBe("젊은 매거진 기자단 | German Magazine");
+    expect(getViews()[7][2].page_title).toBe("젊은 매거진 기자단 | German Magazine");
     for (const path of ["/login", "/studio", "/studio/profile", "/studio/write", "/studio/edit/42", "/admin", "/admin/accounts"]) {
       await act(async () => { await router.navigate(path); });
-      expect(getViews()).toHaveLength(7);
+      expect(getViews()).toHaveLength(8);
     }
     const profilePath = "/reporter/" + legacyUsername("전우빈");
     await act(async () => { await router.navigate(profilePath); });
     expect(document.title).toBe("전우빈 기자 | German Magazine");
-    expect(getViews()).toHaveLength(8);
-    expect(getViews()[7][2]).toMatchObject({
+    expect(getViews()).toHaveLength(9);
+    expect(getViews()[8][2]).toMatchObject({
       page_title: document.title, page_location: window.location.origin + profilePath,
       page_referrer: window.location.origin + "/reporters",
     });
     await act(async () => { await router.navigate("/studio/profile"); });
     await act(async () => { await router.navigate(profilePath); });
-    expect(getViews()).toHaveLength(9);
-    expect(getViews()[8][2].page_location).toBe(window.location.origin + profilePath);
-    expect(getViews()[8][2].page_referrer).not.toContain("/studio");
+    expect(getViews()).toHaveLength(10);
+    expect(getViews()[9][2].page_location).toBe(window.location.origin + profilePath);
+    expect(getViews()[9][2].page_referrer).not.toContain("/studio");
   } finally {
     if (view) view.unmount();
     router.dispose();

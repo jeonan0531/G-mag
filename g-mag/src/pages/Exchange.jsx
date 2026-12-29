@@ -3,6 +3,7 @@ import PreviewPost from "./PreviewPost";
 import Title from "./Title";
 import { Link } from "react-router-dom";
 import { leeInterview } from "./이군호/1/interview";
+import { jangInterview } from "./장채홍/1/interview";
 import "./Exchange.css";
 
 export default function ExchangePage() {
@@ -17,6 +18,12 @@ export default function ExchangePage() {
 
       <main className="exchange-list" lang="ko">
         <Container>
+          <PreviewPost
+            to={jangInterview.path}
+            title={jangInterview.title}
+            meta={jangInterview.byline}
+            bgImg="./장채홍/1/"
+          />
           <PreviewPost
             to={leeInterview.path}
             title={leeInterview.title}

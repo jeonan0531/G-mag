@@ -14,6 +14,7 @@ import StudioProfile from "./pages/StudioProfile";
 import "./studio.css";
 import ExchangePage from "./pages/Exchange.jsx";
 import { leeInterview } from "./pages/이군호/1/interview";
+import { jangInterview } from "./pages/장채홍/1/interview";
 import MemoirPage from "./pages/memoir.jsx";
 import PostPage from "./pages/Post.jsx";
 import PostListPage from "./pages/PostList.jsx";
@@ -52,6 +53,10 @@ const router = createBrowserRouter([
       {
         path: leeInterview.path,
         lazy: async () => ({ Component: (await import("./pages/이군호/1/Content")).default }),
+      },
+      {
+        path: jangInterview.path,
+        lazy: async () => ({ Component: (await import("./pages/장채홍/1/Content")).default }),
       },
       { path: "/memoir", element: <MemoirPage /> },
       { path: "/post/:id", element: <PostPage /> },

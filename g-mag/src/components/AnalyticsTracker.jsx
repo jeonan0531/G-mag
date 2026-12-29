@@ -6,12 +6,14 @@ import { reporterRedirectPath } from "../services/reporters";
 import { markPrivateNavigation, trackPageView } from "../analytics";
 import { isPostListCategoryChange } from "../categoryLocation";
 import { leeInterview } from "../pages/이군호/1/interview";
+import { jangInterview } from "../pages/장채홍/1/interview";
 
 const PAGE_TITLES = {
   "/": "German Magazine",
   "/about": "젊은 매거진이란? | German Magazine",
   "/exchange": "Erfahrungsberichte | German Magazine",
   [leeInterview.path]: `${leeInterview.title} | German Magazine`,
+  [jangInterview.path]: `${jangInterview.title} | German Magazine`,
   "/memoir": "활동 회고 | German Magazine",
   "/postlist": "전체 기사 | German Magazine",
   "/quiz": "독문벨 준비 | German Magazine",
