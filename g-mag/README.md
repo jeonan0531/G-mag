@@ -89,6 +89,15 @@ Node 22에서 `g-mag/`의 `npm ci`로 개발 의존성까지 설치합니다. �
 
 저장소 루트에서 Node 22.18 이상으로 `node --test scripts/gmag-admin.test.mjs`를 실행하면 운영 키 없이 모의 Auth와 메모리 PGlite에서 함수와 RLS를 검증합니다. Deno 환경에서는 `deno check --no-lock supabase/functions/gmag-admin/index.ts`로 타입을 확인할 수 있습니다.
 
+## 기사별 조회수 (`003_gmag_article_views.sql`)
+
+기사 조회수는 `gmag_articles.updated_at`(스튜디오 낙관적 잠금·보안 모니터링)을 건드리지 않도록 별도 테이블 `public.gmag_article_views`와 `public.gmag_increment_article_view` RPC로 관리합니다.
+
+1. Supabase SQL Editor에서 `select to_regclass('public.gmag_articles'), to_regclass('public.gmag_article_views');`를 실행해 `gmag_articles`가 있고 `gmag_article_views`가 없을 때만 [003_gmag_article_views.sql](../supabase/migrations/003_gmag_article_views.sql)을 **한 번** 실행합니다.
+2. 적용 전 프론트를 먼저 배포해도 기사·스튜디오·어드민 화면은 오류 없이 동작하며 조회수만 숨겨집니다.
+3. 실제 운영 도메인(`REACT_APP_GA_HOSTNAME`)에서 브라우저 세션(`sessionStorage`)당 기사별 1회 카운트하며(운영진 `?ga=off`와 무관), 공개 RPC 기반 참고용 실시간 지표이므로 정밀 유입 분석은 GA4를 기준으로 확인합니다.
+4. 검증 명령(저장소 루트, Node 22+): `node --test scripts/article-views.test.mjs`
+
 ## 운영 모니터링·보안 감사·텔레그램 리포트
 
 **일일 브리핑은 매일 09:17 KST에 정상일 때도 발송합니다.** 어제와 그 전날의 GA4 방문자·세션·조회수, 어제 인기 기사 3편과 탐색 이벤트를 정리합니다. 일간에는 AI를 호출하지 않습니다. 사이트 장애나 보안 경보는 메시지 맨 위에 표시합니다.

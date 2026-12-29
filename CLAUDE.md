@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 단일 테스트 파일: `$env:CI='true'; npm test -- articlePaths` (파일명 일부로 매칭)
 - Paseo worktree 등 숨김 폴더(`.paseo`) 하위 경로에서는 CRA 기본 `npm test`가 테스트를 찾지 못할 수 있습니다(`No tests found`). 이 경우 `$env:CI='true'; cmd /c 'npm test -- --testMatch "**/src/**/*.test.{js,jsx}"'`를 사용하세요.
 - 루트 운영·회귀 테스트(Node 22+):
-  - `node --test scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
+  - `node --test scripts/article-views.test.mjs scripts/migrate-legacy-articles.test.mjs scripts/legacy-editor.test.mjs`
   - `node --test scripts/gmag-admin.test.mjs`
   - `node --test scripts/monitoring/monitoring.test.mjs scripts/monitoring/securityCheck.test.mjs scripts/monitoring/reports.test.mjs`
 
@@ -34,7 +34,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `verify_jwt = false`로 두고 함수 내부에서 `auth.getUser(jwt)`와 DB 활성 운영진(`role = 'admin'`) 여부를 매 요청 검증
   - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter` (자가 잠금 및 마지막 운영진 보호, 비인가 접근·민감 작업 감사 로깅 포함, Supabase REST API만 사용)
   - 배포 절차 및 CLI 명령은 `g-mag/README.md` 참고
-- **보안 감사 로그 & 운영 모니터링 (`supabase/migrations/002_gmag_audit_logs.sql`, `scripts/monitoring/`, `.github/workflows/`)**:
+- **기사 조회수 (`supabase/migrations/003_gmag_article_views.sql`, `src/lib/articleViews.js`)**:
+  - `gmag_articles.updated_at`(낙관적 잠금·모니터링 집계) 오염을 막기 위해 별도 테이블 `gmag_article_views`(`anon`/`authenticated`는 `article_id`, `view_count` 열 SELECT만 허용)와 `SECURITY DEFINER` RPC `gmag_increment_article_view`로 분리 (`003` 1회만 추가 적용, 미적용 시 오류 없이 숨김)
+  - 프로덕션 지정 호스트(`REACT_APP_GA_HOSTNAME`)에서만 브라우저 세션(`sessionStorage`)당 기사별 1회 카운트(운영진 `?ga=off`와 무관, 참고용 실시간 지표)
+- **보안 감사 로그 & 운영 모니터링** (`supabase/migrations/002_gmag_audit_logs.sql`, `scripts/monitoring/`, `.github/workflows/`):
   - `002_gmag_audit_logs.sql`: `gmag_audit_logs` 테이블(RLS: 활성 운영진 SELECT만, `service_role` SELECT/INSERT만), `gmag_reporters`/`gmag_articles` 변경 트리거, `@gmag.local` 전용 `gmag_security_summary`·`gmag_prune_audit_logs`(180일 보관 정리) RPC 추가 (`001`은 재실행 금지, `002`만 1회 추가 적용)
   - `scripts/monitoring/`: Node 22 내장 모듈 전용(외부 의존성 0) 일일 브리핑(`daily-monitor.mjs`), 주간 리포트+독립 HTML 대시보드 첨부(`weekly-report.mjs`, `weeklyHtmlReport.mjs`), GA4 Data API(`ga4.mjs`), 사이트 헬스체크(`healthCheck.mjs`), 보안 점검(`securityCheck.mjs`), Gemini 선택/규칙 기반 개선 제안(`advisor.mjs`), 텔레그램 발송(`telegram.mjs`)
   - GitHub Actions(`.github/workflows/daily-monitor.yml`, `weekly-report.yml`): 매일 09:17 KST 일일 브리핑(최근 26시간 보안 조회), 매주 월요일 09:23 KST 주간 리포트+HTML 첨부 발송. 공개 저장소 CI 로그에 기사 제목·아이디·본문·비밀값 출력 금지

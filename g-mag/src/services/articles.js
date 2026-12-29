@@ -4,6 +4,7 @@ import { articleDirectory, articleUrl } from "../articlePaths";
 import { legacyUsername } from "../lib/legacyUsername";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import { articleFields } from "../lib/articleDraft";
+import { fetchViewCounts } from "../lib/articleViews";
 import { requestError } from "../lib/requestError";
 
 export { validateArticleForPublish } from "../lib/articleDraft";
@@ -17,7 +18,7 @@ export const staticArticles = reporters.map(post => {
     legacyDirectory: directory,
     url: articleUrl(post),
     series: metadata.series.find(keys => keys.includes(directory)) ?? [],
-    coverImageUrl: null, thumbnailImageUrl: null, contentHtml: null, isLegacyStatic: true,
+    coverImageUrl: null, thumbnailImageUrl: null, contentHtml: null, viewCount: null, isLegacyStatic: true,
   };
 });
 
@@ -39,9 +40,11 @@ async function studioRequest(query) {
   }
 }
 
-export function fetchMyArticles(reporterId) {
-  return studioRequest(supabase.from("gmag_articles").select(studioFields).eq("reporter_id", reporterId)
+export async function fetchMyArticles(reporterId) {
+  const rows = await studioRequest(supabase.from("gmag_articles").select(studioFields).eq("reporter_id", reporterId)
     .order("updated_at", { ascending: false }).order("published_at", { ascending: false }));
+  const views = await fetchViewCounts(rows.map(row => row.id));
+  return rows.map(row => ({ ...row, viewCount: views ? (views.get(Number(row.id)) ?? 0) : null }));
 }
 
 export async function fetchEditableArticle(id, reporter) {
@@ -89,14 +92,16 @@ function publishedQuery() {
     .order("published_at", { ascending: false }).order("id", { ascending: false });
 }
 
-function articleSummary(row, profile) {
+function articleSummary(row, profile, views = null) {
   if (!profile) throw new Error("기사의 공개 기자 프로필을 찾을 수 없습니다.");
   const post = {
     id: row.id, title: row.title, date: row.published_at,
     reporter: profile.name, reporterUsername: profile.username, cohort: row.cohort,
     category: row.category_id, tags: row.tags,
     coverImageUrl: row.cover_image_url, thumbnailImageUrl: row.thumbnail_image_url,
-    contentHtml: null, legacyDirectory: row.legacy_directory, series: [], isLegacyStatic: false,
+    contentHtml: null, legacyDirectory: row.legacy_directory, series: [],
+    viewCount: views ? (views.get(Number(row.id)) ?? 0) : null,
+    isLegacyStatic: false,
   };
   return { ...post, url: articleUrl(post) };
 }
@@ -104,19 +109,21 @@ function articleSummary(row, profile) {
 export async function publishedBy(profile) {
   if (!isSupabaseConfigured) return staticArticles.filter(post => post.reporterUsername === profile.username);
   const rows = await read(publishedQuery().eq("reporter_id", profile.id));
-  return rows.map(row => articleSummary(row, profile));
+  const views = await fetchViewCounts(rows.map(row => row.id));
+  return rows.map(row => articleSummary(row, profile, views));
 }
 
 async function loadCatalog() {
   // Join on the public profile ID here. The FK points to the private account
   // table, which anonymous readers must never need to select.
-  const [rows, profiles, groups] = await Promise.all([
+  const [rows, profiles, groups, views] = await Promise.all([
     read(publishedQuery()),
     read(supabase.from("gmag_public_reporters").select("id,username,name")),
     read(supabase.from("gmag_series").select("id,gmag_series_articles(article_id,position)")),
+    fetchViewCounts(),
   ]);
   const authors = new Map(profiles.map(profile => [profile.id, profile]));
-  const posts = rows.map(row => articleSummary(row, authors.get(row.reporter_id)));
+  const posts = rows.map(row => articleSummary(row, authors.get(row.reporter_id), views));
   const byId = new Map(posts.map(post => [post.id, post]));
   for (const group of groups) {
     const siblings = group.gmag_series_articles.slice().sort((a, b) => a.position - b.position)

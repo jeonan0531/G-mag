@@ -5,7 +5,10 @@ import {
   createSeries, updateSeries, togglePublication,
 } from "./admin";
 
-jest.mock("../lib/supabase", () => ({ supabase: { functions: { invoke: jest.fn() }, from: jest.fn() } }));
+jest.mock("../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: { functions: { invoke: jest.fn() }, from: jest.fn() },
+}));
 
 function query(data, error = null, count = null) {
   const chain = { data, error, count };
@@ -33,7 +36,11 @@ test("loads all pages without article content, aggregates counts and respects po
   expect(await fetchAllReportersForAdmin()).toEqual([{ name: "기자", articleCount: 3 }]);
   const first = query([{ id: 1 }], null, 2);
   const second = query([{ id: 2 }], null, 2);
-  expect(await fetchAllArticlesForAdmin()).toEqual([{ id: 1 }, { id: 2 }]);
+  query([{ article_id: 1, view_count: 9 }]);
+  expect(await fetchAllArticlesForAdmin()).toEqual([
+    { id: 1, viewCount: 9 },
+    { id: 2, viewCount: 0 },
+  ]);
   expect(first.select.mock.calls[0][0]).not.toMatch(/content_/);
   expect(second.range).toHaveBeenCalledWith(1, 500);
   query([{ title: "연작", gmag_series_articles: [{ position: 2, article_id: 3 }, { position: 1, article_id: 4 }] }]);

@@ -17,8 +17,8 @@ const chief = { id: "chief", auth_user_id: "a", username: "editor", name: "편�
 const writer = { ...chief, id: "writer", auth_user_id: "b", username: "author", name: "기자A", role: "reporter" };
 const legacy = { ...writer, id: "legacy", name: "기자B", auth_user_id: null, username: "old-name" };
 const post = { id: 2, reporter_id: writer.id, author: writer, title: "독일 여행", status: "published",
-  category: { name: "생활·문화" }, published_at: "2026-12-23", legacy_directory: "기자A/2" };
-const draft = { ...post, id: 3, title: "미발행", reporter_id: chief.id, author: chief, status: "draft" };
+  category: { name: "생활·문화" }, published_at: "2026-12-23", legacy_directory: "기자A/2", viewCount: 41 };
+const draft = { ...post, id: 3, title: "미발행", reporter_id: chief.id, author: chief, status: "draft", viewCount: 0 };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -154,6 +154,7 @@ test("combines search and filters, preserves URLs and confirms status changes an
   change("검색", "여행");
   change("작성 기자", "writer");
   expect(screen.getByText("기사 1편")).toBeTruthy();
+  expect(screen.getByText("조회 41")).toBeTruthy();
   expect(decodeURIComponent(screen.getByText("보기").pathname)).toBe("/post/기자A/2");
   expect(screen.getByText("수정").pathname).toBe("/studio/edit/2");
   click("임시저장 전환");

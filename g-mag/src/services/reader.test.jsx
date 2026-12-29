@@ -8,9 +8,13 @@ import PostPage from "../pages/Post";
 import HomePage from "../pages/Home";
 import PostListPage from "../pages/PostList";
 import { listArticles } from "./articles";
+import { resetViewedSession } from "../lib/articleViews";
 import { relatedArticles } from "../articleMeta";
 
-jest.mock("../lib/supabase", () => ({ isSupabaseConfigured: true, supabase: { from: jest.fn() } }));
+jest.mock("../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: { from: jest.fn(), rpc: jest.fn() },
+}));
 jest.mock("../analytics", () => ({ trackEvent: jest.fn(), trackPageView: jest.fn() }));
 
 const rows = [
@@ -32,6 +36,10 @@ const tables = {
   gmag_series: [{ id: 5, gmag_series_articles: [
     { article_id: 79, position: 2 }, { article_id: 81, position: 1 },
   ] }],
+  gmag_article_views: [
+    { article_id: 81, view_count: 12 },
+    { article_id: 80, view_count: 5 },
+  ],
 };
 
 function query(table) {
@@ -39,15 +47,36 @@ function query(table) {
   return {
     select() { return this; },
     order() { return this; },
+    range(from, to) { data = data.slice(from, to + 1); return this; },
+    in(key, values) { data = data.filter(row => values.includes(row[key])); return this; },
     eq(key, value) { data = data.filter(row => String(row[key]) === value); return this; },
     maybeSingle() { return Promise.resolve({ data: data[0] ?? null }); },
     then(resolve) { resolve({ data }); },
   };
 }
 
+const originalEnv = process.env;
+const originalLocation = window.location;
+
 beforeEach(() => {
   jest.clearAllMocks();
+  sessionStorage.clear();
+  resetViewedSession();
+  process.env = { ...originalEnv, NODE_ENV: "production", REACT_APP_GA_HOSTNAME: "g-mag.netlify.app" };
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...originalLocation, hostname: "g-mag.netlify.app" },
+  });
   supabase.from.mockImplementation(query);
+  supabase.rpc.mockImplementation((name, { p_article_id }) => {
+    const existing = tables.gmag_article_views.find(row => row.article_id === p_article_id);
+    return Promise.resolve({ data: (existing?.view_count ?? 0) + 1, error: null });
+  });
+});
+
+afterAll(() => {
+  process.env = originalEnv;
+  Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
 });
 
 function open(path) {
@@ -68,7 +97,8 @@ function open(path) {
 test("uses published rows, joins public profiles, orders series before rare tags", async () => {
   const posts = await listArticles();
   expect(posts).toHaveLength(4);
-  expect(posts[0]).toMatchObject({ reporterUsername: "writer", url: "/post/81", isLegacyStatic: false });
+  expect(posts[0]).toMatchObject({ reporterUsername: "writer", url: "/post/81", viewCount: 12, isLegacyStatic: false });
+  expect(posts[2].viewCount).toBe(0);
   expect(relatedArticles(posts[0], posts).map(p => p.id)).toEqual([79, 78, 80]);
 });
 
@@ -76,10 +106,13 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
   const router = open("/");
   expect(screen.getByRole("status")).toBeTruthy();
   expect((await screen.findByAltText("신규 기사")).src).toBe("https://example.org/small.webp");
+  expect(screen.getByText(/조회 12/)).toBeTruthy();
   expect(screen.getByAltText("기존 기사").src).toBe("https://example.org/80.webp");
+  expect(screen.getByText(/조회 5/)).toBeTruthy();
   expect(screen.queryByText("비공개")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
   expect(screen.getAllByRole("img")).toHaveLength(1);
+  expect(screen.getByText(/조회 0/)).toBeTruthy();
   await act(async () => { await router.navigate("/postlist?category=life"); });
   expect(await screen.findByAltText("신규 기사")).toBeTruthy();
   expect(screen.getAllByRole("img")).toHaveLength(1);
@@ -88,7 +121,11 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
 test("one page view per loaded DB article across all route shapes, no stale or draft views", async () => {
   const router = open("/post/81");
   expect(trackPageView).not.toHaveBeenCalled();
-  expect((await screen.findByText("본문 81")).hasAttribute("onclick")).toBe(false);
+  expect(await screen.findByText("본문 81")).toBeTruthy();
+  expect(await screen.findByText(/조회 13/)).toBeTruthy();
+  expect(supabase.rpc).toHaveBeenCalledTimes(1);
+  expect(supabase.rpc).toHaveBeenCalledWith("gmag_increment_article_view", { p_article_id: 81 });
+  expect(screen.getByText("본문 81").hasAttribute("onclick")).toBe(false);
   expect(screen.getByRole("article").innerHTML).not.toContain("<script");
   expect(screen.getByRole("banner").style.backgroundImage).toContain("/81.webp");
   expect(screen.getByRole("link", { name: "전우빈 기자" }).getAttribute("href")).toBe("/reporter/writer");
@@ -105,12 +142,21 @@ test("one page view per loaded DB article across all route shapes, no stale or d
   await act(async () => { await router.navigate("/post/55"); });
   expect(await screen.findByText("기사를 찾을 수 없습니다")).toBeTruthy();
   expect(trackPageView).toHaveBeenCalledTimes(3);
+  expect(supabase.rpc).toHaveBeenCalledTimes(3);
+  // Revisiting an article in the same browser session does not increment again.
+  await act(async () => { await router.navigate("/post/81"); });
+  expect(await screen.findByText("본문 81")).toBeTruthy();
+  expect(supabase.rpc).toHaveBeenCalledTimes(3);
 });
 
 test.each([80, 79])("replaces numeric alias %i and records only the canonical page view", async id => {
   const row = rows.find(item => item.id === id);
+  const expectedViews = (tables.gmag_article_views.find(item => item.article_id === id)?.view_count ?? 0) + 1;
   const router = open(`/post/${id}?utm_source=mail#body`);
   await waitFor(() => expect(trackPageView).toHaveBeenCalledTimes(1));
+  expect(await screen.findByText(new RegExp(`조회 ${expectedViews}`))).toBeTruthy();
+  expect(supabase.rpc).toHaveBeenCalledTimes(1);
+  expect(supabase.rpc).toHaveBeenCalledWith("gmag_increment_article_view", { p_article_id: id });
   expect(router.state.historyAction).toBe("REPLACE");
   expect(decodeURIComponent(router.state.location.pathname)).toBe("/post/" + row.legacy_directory);
   expect(router.state.location.hash).toBe("#body");
@@ -133,4 +179,15 @@ test("a failed DB request shows a recoverable error without static data or a fal
   open("/post/전우빈/1");
   expect(await screen.findByRole("alert")).toBeTruthy();
   expect(trackPageView).not.toHaveBeenCalled();
+  expect(supabase.rpc).not.toHaveBeenCalled();
+});
+
+test("missing view table degrades gracefully without blocking article rendering", async () => {
+  supabase.from.mockImplementation(table => table === "gmag_article_views"
+    ? { select: () => ({ order: () => ({ range: () => Promise.resolve({ data: null, error: { code: "PGRST205" } }) }) }) }
+    : query(table));
+  open("/post/81");
+  expect(await screen.findByText("본문 81")).toBeTruthy();
+  expect(screen.queryByText(/조회 /)).toBeNull();
+  expect(supabase.rpc).not.toHaveBeenCalled();
 });

@@ -23,12 +23,17 @@ const selects = jest.fn();
 const writes = jest.fn();
 
 function query(table) {
-  let matches = table === "gmag_reporters" ? [{ id: "someone", name: "원저자" }] : rows;
+  let matches = table === "gmag_reporters"
+    ? [{ id: "someone", name: "원저자" }]
+    : table === "gmag_article_views"
+      ? [{ article_id: 1, view_count: 27 }]
+      : rows;
   let operation;
   let payload;
   return {
     select(fields) { selects(fields); return this; },
     eq(key, value) { matches = matches.filter(row => String(row[key]) === String(value)); return this; },
+    in(key, values) { matches = matches.filter(row => values.includes(row[key])); return this; },
     order() { return this; },
     insert(data) { operation = "insert"; payload = data; return this; },
     update(data) { operation = "update"; payload = data; return this; },
@@ -86,9 +91,11 @@ test("shows a light author-only dashboard, filters statuses, preserves legacy UR
   expect(await screen.findByText("제목 없는 초안")).toBeTruthy();
   expect(selects.mock.calls[0][0]).not.toMatch(/content_/);
   expect(screen.queryByText("다른 기자")).toBeNull();
+  expect(screen.getByText(/조회 27/)).toBeTruthy();
   expect(decodeURIComponent(screen.getByText("보기").pathname)).toBe("/post/전우빈/1");
   click("임시저장 1");
   expect(screen.queryByText("기존 기사")).toBeNull();
+  expect(screen.queryByText(/조회 /)).toBeNull();
   expect(screen.getByText("수정").pathname).toBe("/studio/edit/2");
   click("발행됨 1");
   window.confirm.mockReturnValueOnce(false);

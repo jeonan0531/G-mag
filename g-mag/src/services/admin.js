@@ -1,5 +1,6 @@
 import { supabase } from "../lib/supabase";
 import { todayKst, validateArticleForPublish } from "../lib/articleDraft";
+import { fetchViewCounts } from "../lib/articleViews";
 import { articleConflict } from "./articles";
 
 export async function invokeAdminAction(action, payload = {}) {
@@ -48,9 +49,11 @@ export async function fetchAllReportersForAdmin() {
   return rows.map(({ gmag_articles, ...reporter }) => ({ ...reporter, articleCount: gmag_articles[0]?.count || 0 }));
 }
 
-export function fetchAllArticlesForAdmin() {
-  return all("gmag_articles", "id,title,reporter_id,cohort,status,published_at,updated_at,legacy_directory," +
+export async function fetchAllArticlesForAdmin() {
+  const rows = await all("gmag_articles", "id,title,reporter_id,cohort,status,published_at,updated_at,legacy_directory," +
     "author:gmag_reporters(name),category:gmag_categories(name)", "updated_at");
+  const views = await fetchViewCounts(rows.map(row => row.id));
+  return rows.map(row => ({ ...row, viewCount: views ? (views.get(Number(row.id)) ?? 0) : null }));
 }
 
 export async function togglePublication(post) {
