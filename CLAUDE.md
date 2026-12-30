@@ -32,7 +32,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 첫 로그인(`must_change_password = true`) 시 비밀번호 변경을 화면에서 강제
 - **어드민 Edge Function (`supabase/functions/gmag-admin/`, `supabase/config.toml`)**:
   - `verify_jwt = false`로 두고 함수 내부에서 `auth.getUser(jwt)`와 DB 활성 운영진(`role = 'admin'`) 여부를 매 요청 검증
-  - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter` (자가 잠금 및 마지막 운영진 보호, 비인가 접근·민감 작업 감사 로깅 포함, Supabase REST API만 사용)
+  - 지원 액션: `create_reporter`, `link_legacy_reporter`, `reset_password`, `update_reporter`, `delete_reporter` (자가 잠금 및 마지막 운영진 보호, 기사 0편 일반 기자 전용 삭제·`@gmag.local` Auth 검증, 비인가 접근·민감 작업 감사 로깅 포함, Supabase REST API만 사용)
   - 배포 절차 및 CLI 명령은 `g-mag/README.md` 참고
 - **기사 조회수 (`supabase/migrations/003_gmag_article_views.sql`, `src/lib/articleViews.js`)**:
   - `gmag_articles.updated_at`(낙관적 잠금·모니터링 집계) 오염을 막기 위해 별도 테이블 `gmag_article_views`(`anon`/`authenticated`는 `article_id`, `view_count` 열 SELECT만 허용)와 `SECURITY DEFINER` RPC `gmag_increment_article_view`로 분리 (`003` 1회만 추가 적용, 미적용 시 오류 없이 숨김)

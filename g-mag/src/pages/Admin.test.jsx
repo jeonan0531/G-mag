@@ -147,6 +147,48 @@ test("locks own role and active controls while allowing another reporter to be d
   }));
 });
 
+test("only ordinary reporters without articles can be deleted, and only after confirmation", async () => {
+  const self = { ...chief, articleCount: 0 };
+  const otherAdmin = { ...self, id: "other", auth_user_id: "c", username: "other", name: "부편집장" };
+  const empty = { ...legacy, articleCount: 0 };
+  const remaining = [self, otherAdmin, writer];
+  service.fetchAllReportersForAdmin.mockResolvedValueOnce([...remaining, empty]).mockResolvedValue(remaining);
+  service.invokeAdminAction.mockResolvedValue({ reporter: empty });
+  openAdmin();
+  await ready();
+  const row = person => within(screen.getByRole("region", { name: person.name + " 기자" }));
+  for (const person of remaining) {
+    expect(row(person).queryByRole("button", { name: "삭제" })).toBeNull();
+  }
+  const remove = row(empty).getByRole("button", { name: "삭제" });
+  window.confirm.mockReturnValueOnce(false);
+  fireEvent.click(remove);
+  expect(window.confirm).toHaveBeenCalledWith(
+    "기자B (@old-name) 기자 계정을 삭제하시겠습니까?\n작성한 기사가 없는 계정만 삭제되며, 로그인 계정과 프로필은 복구할 수 없습니다.");
+  expect(service.invokeAdminAction).not.toHaveBeenCalled();
+  fireEvent.click(remove);
+  expect(remove.disabled).toBe(true);
+  await ready();
+  expect(service.invokeAdminAction).toHaveBeenCalledTimes(1);
+  expect(service.invokeAdminAction).toHaveBeenCalledWith("delete_reporter", { reporterId: empty.id });
+  expect(screen.getByRole("status").textContent).toBe("기자 계정을 삭제했습니다.");
+  expect(screen.queryByRole("region", { name: "기자B 기자" })).toBeNull();
+});
+
+test("forms and temporary credentials disable deletion of a linked reporter", async () => {
+  service.fetchAllReportersForAdmin.mockResolvedValue([chief, { ...writer, articleCount: 0 }]);
+  openAdmin();
+  await ready();
+  click("+ 새 기자 발급");
+  expect(button("삭제").disabled).toBe(true);
+  click("취소");
+  click("비번 초기화");
+  await ready();
+  expect(button("삭제").disabled).toBe(true);
+  click("닫기");
+  expect(button("삭제").disabled).toBe(false);
+});
+
 test("combines search and filters, preserves URLs and confirms status changes and deletion", async () => {
   openAdmin();
   await ready();

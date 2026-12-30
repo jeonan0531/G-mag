@@ -99,12 +99,18 @@ export default function AdminReporters({ reporters, me, busy, run, credentialsOp
       const result = await invokeAdminAction(action, payload);
       setForm(null);
       if (result.temporaryPassword) onIssue(result);
-    }, "기자 계정에 반영했습니다.");
+    }, action === "delete_reporter" ? "기자 계정을 삭제했습니다." : "기자 계정에 반영했습니다.");
   }
 
   function reset(person) {
     if (window.confirm(person.name + " 기자의 비밀번호를 초기화하시겠습니까? 기존 비밀번호는 사용할 수 없습니다.")) {
       submit("reset_password", { reporterId: person.id });
+    }
+  }
+
+  function remove(person) {
+    if (window.confirm(`${person.name} (@${person.username}) 기자 계정을 삭제하시겠습니까?\n작성한 기사가 없는 계정만 삭제되며, 로그인 계정과 프로필은 복구할 수 없습니다.`)) {
+      submit("delete_reporter", { reporterId: person.id });
     }
   }
 
@@ -139,6 +145,8 @@ export default function AdminReporters({ reporters, me, busy, run, credentialsOp
             {!person.auth_user_id ? <button className="desk-action secondary compact" {...opens("link_legacy_reporter", person)}>계정 연결</button>
               : !self && <button className="desk-action secondary compact" disabled={disabled} onClick={() => reset(person)}>비번 초기화</button>}
             <button className="desk-action secondary compact" {...opens("update_reporter", person)}>정보 수정</button>
+            {!self && person.role !== "admin" && person.articleCount === 0 &&
+              <button className="desk-action danger compact" disabled={disabled} onClick={() => remove(person)}>삭제</button>}
           </div>}
       </section>;
     })}

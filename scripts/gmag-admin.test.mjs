@@ -49,7 +49,7 @@ function from(table, hooks = {}) {
       },
     };
   }
-  assert.equal(table, "gmag_reporters");
+  assert.ok(["gmag_reporters", "gmag_articles"].includes(table));
   let operation = "select * from gmag_reporters";
   const filters = [];
   const args = [];
@@ -78,9 +78,9 @@ function from(table, hooks = {}) {
     },
     async count() {
       await hooks.beforeCount?.();
-      const [{ count }] = await rows("select count(*)::int from gmag_reporters where " + filters.join(" and "), args);
+      const [{ count }] = await rows("select count(*)::int from " + table + " where " + filters.join(" and "), args);
       await hooks.afterCount?.();
-      return { count };
+      return { count: hooks.missingCount ? null : count };
     },
     insert(data) {
       operation = "insert into gmag_reporters (" + Object.keys(data) + ") values (" + Object.values(data).map(bind) + ")";
@@ -90,11 +90,21 @@ function from(table, hooks = {}) {
       operation = "update gmag_reporters set " + Object.entries(data).map(([key, value]) => key + "=" + bind(value));
       return this;
     },
+    delete() {
+      assert.equal(table, "gmag_reporters");
+      operation = "delete from gmag_reporters";
+      return this;
+    },
     async maybeSingle() {
       const write = !operation.startsWith("select");
       if (rejectWrite && write) return { error: new Error("simulated DB failure") };
       const where = filters.length ? " where " + filters.join(" and ") : "";
-      const data = await rows(operation + where + (write ? " returning *" : ""), args);
+      let data;
+      try {
+        data = await rows(operation + where + (write ? " returning *" : ""), args);
+      } catch (error) {
+        return { error };
+      }
       if (write) await hooks.afterWrite?.(data[0]);
       else await hooks.afterRead?.(data[0]);
       assert.ok(data.length <= 1);
@@ -457,6 +467,158 @@ test("create, legacy connection and reset issue fresh credentials, prevent self 
     }
   }
 });
+
+const remove = reporterId => ({ action: "delete_reporter", reporterId });
+const reporterById = async id => (await rows("select * from gmag_reporters where id=$1", [id]))[0];
+
+test("deleting a linked reporter without articles removes the profile before Auth and audits both", async () => {
+  const { reporter } = await post({ ...create, username: "unused" }, 200);
+  const { id, auth_user_id } = reporter;
+  const result = await post(remove(id), 200);
+  assert.equal(result.reporter.id, id);
+  assert.equal(result.reporter.auth_user_id, auth_user_id);
+  assert.equal(await reporterById(id), undefined);
+  assert.equal(users.has(auth_user_id), false);
+  assert.deepEqual(await rows("select id from auth.users where id=$1", [auth_user_id]), []);
+  const entry = await latestAudit("admin.delete_reporter");
+  assert.equal(entry.target_id, id);
+  assert.equal(entry.actor_reporter_id, ids.chief);
+  assert.equal(entry.status_code, 200);
+  assert.equal(entry.severity, "warn");
+  assert.deepEqual(entry.meta, { username: "unused", had_auth_user: true, auth_deleted: true });
+  const trigger = await latestAudit("reporter.deleted");
+  assert.equal(trigger.target_id, id);
+  assert.equal(trigger.meta.had_auth_user, true);
+});
+
+test("deleting an unlinked reporter without articles leaves Auth untouched", async t => {
+  const [{ id }] = await rows("insert into gmag_reporters(username,name) values ('unlinked','미연결') returning id");
+  const lookup = t.mock.method(auth.admin, "getUserById");
+  const deletion = t.mock.method(auth.admin, "deleteUser");
+  const { reporter } = await post(remove(id), 200);
+  assert.equal(reporter.id, id);
+  assert.equal(await reporterById(id), undefined);
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal(deletion.mock.callCount(), 0);
+  assert.deepEqual((await latestAudit("admin.delete_reporter")).meta,
+    { username: "unlinked", had_auth_user: false, auth_deleted: false });
+});
+
+async function refusedDeletion(id, message, handle = handler, status = 409) {
+  const before = await reporterById(id);
+  const result = await post(remove(id), status, ids.chief, handle);
+  assert.equal(result.error, message);
+  assert.deepEqual(await reporterById(id), before);
+  assert.ok(users.has(before.auth_user_id));
+}
+
+test("deletion rejects the caller and other admins, including inactive admins", async () => {
+  await refusedDeletion(ids.chief, "본인 계정은 삭제할 수 없습니다.");
+  await refusedDeletion(ids.inactive, "운영진 계정은 먼저 역할을 기자로 변경한 뒤 삭제해 주세요.");
+});
+
+const articleConflict = "작성한 기사가 있는 기자는 삭제할 수 없습니다.";
+const addArticle = status => rows(`insert into gmag_articles
+  (id,reporter_id,status,title,category_id,cover_image_url,content_html,tags)
+  values (902,$1,$2,'기사','life','cover','본문','{test}')`, [ids.writer, status]);
+const withHooks = hooks => createHandler({ auth, from: table => from(table, hooks) });
+
+for (const status of ["published", "draft"]) {
+  test("a " + status + " article blocks deletion before Auth lookup", async t => {
+    const lookup = t.mock.method(auth.admin, "getUserById");
+    await addArticle(status);
+    t.after(() => rows("delete from gmag_articles where id=902"));
+    await refusedDeletion(ids.writer, articleConflict);
+    assert.equal(lookup.mock.callCount(), 0);
+  });
+}
+
+test("deletion fails closed when the article count is unknown", async () => {
+  await refusedDeletion(ids.writer, articleConflict, withHooks({ missingCount: true }));
+});
+
+test("an article inserted after counting blocks deletion via the foreign key and preserves Auth", async t => {
+  t.after(() => rows("delete from gmag_articles where id=902"));
+  await refusedDeletion(ids.writer, articleConflict, withHooks({ afterCount: () => addArticle("draft") }));
+  assert.deepEqual(await rows("select reporter_id from gmag_articles where id=902"), [{ reporter_id: ids.writer }]);
+});
+
+test("promotion after counting prevents deletion and preserves Auth", async t => {
+  t.after(() => rows("update gmag_reporters set role='reporter' where id=$1", [ids.writer]));
+  const handle = withHooks({
+    afterCount: () => rows("update gmag_reporters set role='admin' where id=$1", [ids.writer]),
+  });
+  const result = await post(remove(ids.writer), 409, ids.chief, handle);
+  assert.equal(result.error, "기자 정보가 변경되었습니다. 목록을 새로고침해 주세요.");
+  assert.equal((await reporterById(ids.writer)).role, "admin");
+  assert.ok(users.has(ids.writer));
+});
+
+test("an Auth link changed after lookup prevents deletion of either account", async t => {
+  t.after(() => rows("update gmag_reporters set auth_user_id=id where id=$1", [ids.writer]));
+  const handle = withHooks({
+    afterCount: () => rows("update gmag_reporters set auth_user_id=$1 where id=$2", [ids.outside, ids.writer]),
+  });
+  const result = await post(remove(ids.writer), 409, ids.chief, handle);
+  assert.equal(result.error, "기자 정보가 변경되었습니다. 목록을 새로고침해 주세요.");
+  assert.equal((await reporterById(ids.writer)).auth_user_id, ids.outside);
+  assert.ok(users.has(ids.writer));
+  assert.ok(users.has(ids.outside));
+});
+
+test("deletion refuses unrelated Auth identities, even another local username", async t => {
+  const user = users.get(ids.writer);
+  const original = user.email;
+  t.after(() => { user.email = original; });
+  for (const email of ["writer@example.org", "another@gmag.local"]) {
+    user.email = email;
+    await refusedDeletion(ids.writer, "기자 아이디와 로그인 계정이 일치하지 않습니다.");
+  }
+});
+
+test("deletion stops on Auth lookup server and network errors", async t => {
+  const lookup = t.mock.method(auth.admin, "getUserById", () => ({ data: { user: null }, error: { status: 503 } }));
+  await refusedDeletion(ids.writer, "로그인 계정을 확인하지 못했습니다.", handler, 502);
+  lookup.mock.mockImplementation(async () => { throw new Error("network"); });
+  await refusedDeletion(ids.writer, "로그인 계정을 확인하지 못했습니다.", handler, 502);
+});
+
+test("a confirmed missing Auth account permits profile deletion without a second Auth operation", async t => {
+  const { reporter } = await post({ ...create, username: "missing" }, 200);
+  t.mock.method(auth.admin, "getUserById", () => ({
+    data: { user: null }, error: { code: "user_not_found", status: 404 },
+  }));
+  const deletion = t.mock.method(auth.admin, "deleteUser");
+  await post(remove(reporter.id), 200);
+  assert.equal(await reporterById(reporter.id), undefined);
+  assert.equal(deletion.mock.callCount(), 0);
+  assert.deepEqual((await latestAudit("admin.delete_reporter")).meta,
+    { username: "missing", had_auth_user: true, auth_deleted: false });
+});
+
+for (const throws of [false, true]) {
+  test("Auth deletion failure after profile deletion is reported and audited (throws=" + throws + ")", async t => {
+    const username = throws ? "exception" : "partial";
+    const { reporter } = await post({ ...create, username }, 200);
+    t.mock.method(console, "error", () => {});
+    t.mock.method(auth.admin, "deleteUser", async () => {
+      const error = new Error("private SDK error");
+      if (throws) throw error;
+      return { error };
+    });
+    const result = await post(remove(reporter.id), 500);
+    assert.equal(result.error,
+      "기자 정보는 삭제되었지만 로그인 계정 정리에 실패했습니다. Supabase Auth에서 해당 아이디를 확인해 주세요.");
+    assert.equal(await reporterById(reporter.id), undefined);
+    assert.ok(users.has(reporter.auth_user_id));
+    const entry = await latestAudit("admin.delete_reporter");
+    assert.equal(entry.target_id, reporter.id);
+    assert.equal(entry.status_code, 500);
+    assert.equal(entry.severity, "warn");
+    assert.deepEqual(entry.meta, { username, had_auth_user: true, auth_deleted: false });
+    assert.equal((await latestAudit("reporter.deleted")).target_id, reporter.id);
+  });
+}
 
 test("REST update disallows self-lockout and ignores private and omitted columns", async () => {
   const self = { action: "update_reporter", reporterId: ids.chief };

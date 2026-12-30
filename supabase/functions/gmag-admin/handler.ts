@@ -225,6 +225,48 @@ async function edit(client: SupabaseClient, userId: string, target: Reporter, in
   return saved;
 }
 
+async function verifiedAuthId(client: SupabaseClient, target: Reporter) {
+  if (!target.auth_user_id) return null;
+  const unavailable = new Failure(502, "로그인 계정을 확인하지 못했습니다.");
+  let account;
+  try {
+    account = await client.auth.admin.getUserById(target.auth_user_id);
+  } catch {
+    throw unavailable;
+  }
+  const { data, error } = account;
+  if (error?.code === "user_not_found" || (error?.status === 404 && !error.code)) return null;
+  if (error || !data?.user) throw unavailable;
+  if (data.user.email?.toLowerCase() !== usernameOf(target.username) + "@gmag.local") {
+    throw new Failure(409, "기자 아이디와 로그인 계정이 일치하지 않습니다.");
+  }
+  return target.auth_user_id;
+}
+
+async function deleteReporter(client: SupabaseClient, target: Reporter) {
+  if (target.role === "admin") {
+    throw new Failure(409, "운영진 계정은 먼저 역할을 기자로 변경한 뒤 삭제해 주세요.");
+  }
+  const hasArticles = "작성한 기사가 있는 기자는 삭제할 수 없습니다.";
+  const articles = await client.from("gmag_articles").select("id", { count: "exact", head: true })
+    .eq("reporter_id", target.id);
+  if (articles.error) throw articles.error;
+  if (articles.count == null || articles.count > 0) throw new Failure(409, hasArticles);
+
+  const authId = await verifiedAuthId(client, target);
+  // Keep the verified identity stable even if another admin links a legacy account.
+  const removal = client.from("gmag_reporters").delete()
+    .eq("id", target.id).eq("role", "reporter").eq("username", target.username);
+  const guarded = target.auth_user_id
+    ? removal.eq("auth_user_id", target.auth_user_id)
+    : removal.is("auth_user_id", null);
+  const { data: deleted, error } = await guarded.select(fields).maybeSingle();
+  if (error?.code === "23503") throw new Failure(409, hasArticles);
+  if (error) throw error;
+  if (!deleted) throw new Failure(409, "기자 정보가 변경되었습니다. 목록을 새로고침해 주세요.");
+  return { deleted, authId };
+}
+
 async function dispatch(client: SupabaseClient, request: Request, trace: Trace) {
   const jwt = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") || "")?.[1];
   if (!jwt) throw new Failure(401, "로그인이 필요합니다.");
@@ -244,14 +286,14 @@ async function dispatch(client: SupabaseClient, request: Request, trace: Trace) 
   if (actor.must_change_password) throw new Failure(403, "먼저 임시 비밀번호를 변경해 주세요.");
 
   const input = await request.json().catch(() => null);
-  if (!input || !["create_reporter", "link_legacy_reporter", "reset_password", "update_reporter"].includes(input.action)) {
+  if (!input || !["create_reporter", "link_legacy_reporter", "reset_password", "update_reporter", "delete_reporter"].includes(input.action)) {
     throw new Failure(400, "지원하지 않는 요청입니다.");
   }
   trace.stage = input.action;
   // Only explicitly selected metadata may cross the audit boundary.
-  const record = (reporter: Reporter, meta: Input, severity: "info" | "warn" = "info") =>
+  const record = (reporter: Reporter, meta: Input, severity: "info" | "warn" = "info", status = 200) =>
     writeAuditLog(client, {
-      event_type: "admin." + input.action, severity, status_code: 200,
+      event_type: "admin." + input.action, severity, status_code: status,
       actor_auth_id: userId, actor_reporter_id: actor.id, target_type: "reporter", target_id: reporter.id,
       meta: { username: auditUsername(reporter.username), ...meta },
     });
@@ -269,6 +311,23 @@ async function dispatch(client: SupabaseClient, request: Request, trace: Trace) 
   const target = await client.from("gmag_reporters").select(fields).eq("id", id).maybeSingle();
   if (target.error) throw target.error;
   if (!target.data) throw new Failure(404, "기자를 찾을 수 없습니다.");
+  if (input.action === "delete_reporter") {
+    if (actor.id === id || target.data.auth_user_id === userId) {
+      throw new Failure(409, "본인 계정은 삭제할 수 없습니다.");
+    }
+    const { deleted, authId } = await deleteReporter(client, target.data);
+    if (authId) {
+      try {
+        const { error } = await client.auth.admin.deleteUser(authId);
+        if (error) throw error;
+      } catch {
+        await record(deleted, { had_auth_user: true, auth_deleted: false }, "warn", 500);
+        throw new Failure(500, "기자 정보는 삭제되었지만 로그인 계정 정리에 실패했습니다. Supabase Auth에서 해당 아이디를 확인해 주세요.");
+      }
+    }
+    await record(deleted, { had_auth_user: Boolean(target.data.auth_user_id), auth_deleted: Boolean(authId) }, "warn");
+    return { reporter: deleted };
+  }
   if (input.action === "update_reporter") {
     const before = target.data;
     const reporter = await edit(client, userId, before, input, trace);
