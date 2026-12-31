@@ -1,4 +1,4 @@
-/* 홈: 대표 기사 → 최신 기사 → 많이 읽힌 기사 */
+/* 홈: 대표 기사 → 최신 기사 → 오늘의 추천 기사 → 많이 읽힌 기사 */
 .home-heading { margin: 0 0 1.25rem; color: var(--ink); font-size: 1.375rem; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; }
 
 /* 제목 링크를 카드 전체로 넓히고, 다른 기사 버튼만 그 위에 둡니다. */
@@ -17,18 +17,27 @@
 .home-hero__lead[aria-busy="true"] { min-height: 5.1em; }
 .home-hero .article-byline { margin-block: .85rem 1.1rem; }
 .home-hero__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-.home-hero__go, .home-hero__actions button { display: inline-flex; align-items: center; gap: .4rem; min-height: 46px; padding: 0 1.25rem; border: 1px solid var(--accent); border-radius: 6px; font-size: 1rem; font-weight: 700; white-space: nowrap; transition: background-color var(--ease), color var(--ease), border-color var(--ease); }
+.home-hero__go, .home-refresh { display: inline-flex; align-items: center; gap: .4rem; min-height: 46px; padding: 0 1.25rem; border: 1px solid var(--accent); border-radius: 6px; font-size: 1rem; font-weight: 700; white-space: nowrap; transition: background-color var(--ease), color var(--ease), border-color var(--ease); }
 .home-hero__go { background: var(--accent); color: white; }
 .home-hero:hover .home-hero__go { background: var(--accent-strong); }
-.home-hero__actions button { position: relative; z-index: 2; border-color: var(--rule-control); background: var(--surface); color: var(--ink); }
-.home-hero__actions button:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
-.home-hero__actions button:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 3px; }
+.home-hero .home-refresh { position: relative; z-index: 2; }
+.home-refresh { border-color: var(--rule-control); background: var(--surface); color: var(--ink); }
+.home-refresh:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+.home-refresh:focus-visible { outline: 3px solid var(--accent-bright); outline-offset: 3px; }
 
 .home-empty { padding: 3.5rem 1.25rem; border-radius: 6px; background: var(--surface-soft); color: var(--ink-muted); text-align: center; }
 
-.home-latest { margin-top: 2.75rem; }
+.home-section { margin-top: 2.75rem; }
+.home-section-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.home-section-header .home-heading { min-width: 0; margin: 0; word-break: keep-all; text-wrap: balance; }
+.home-section-header .home-refresh { flex: none; min-height: 44px; padding: 0 1rem; font-size: .9375rem; }
 
-.home-top { margin-top: 1rem; padding: 1.75rem 0 1rem; background: var(--surface-soft); color: var(--ink); }
+/* 카드 세 장: 휴대폰은 세로 카드 한 줄씩, 중간 폭은 가로 카드 한 줄씩, 1200px부터 3열.
+   2열로 두면 셋째 카드 옆이 비므로 쓰지 않습니다. */
+.home-cards { display: grid; gap: 2.25rem 1.5rem; }
+.home-cards .article-card-column { min-width: 0; margin: 0; }
+
+.home-top { margin-top: 3.25rem; padding: 1.75rem 0 1rem; background: var(--surface-soft); color: var(--ink); }
 .home-top ol { display: grid; margin: 0; padding: 0; list-style: none; }
 .home-top li { position: relative; display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); padding: 1rem 0; border-top: 1px solid var(--rule); }
 .home-top__number { color: var(--accent); font-size: 1.625rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -45,13 +54,16 @@
 @media (min-width: 576px) {
   .home-heading { font-size: 1.5rem; }
   .home-hero h2 { font-size: 1.625rem; }
-  .home-latest { margin-top: 3.5rem; }
-  .home-top { margin-top: 1.5rem; padding: 2.25rem 0 2.5rem; }
-  .home-top ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem; }
-  .home-top li { display: block; padding: 1rem 0 0; border-top: 2px solid var(--ink); }
-  .home-top__number { font-size: 1.75rem; }
-  .home-top__category { margin-top: .6rem; }
+  .home-section { margin-top: 3.5rem; }
+  .home-top { margin-top: 3.75rem; padding: 2.25rem 0 1.5rem; }
   .home-top h3 { font-size: 1.1875rem; }
+}
+@media (min-width: 576px) and (max-width: 1199.98px) {
+  .home-cards { gap: 1.5rem; }
+  .home-cards .article-card > a { flex-direction: row; align-items: center; gap: 1.5rem; }
+  .home-cards .article-card__image { flex: none; width: clamp(220px, 28vw, 260px); }
+  .home-cards .article-card__body { min-width: 0; padding-top: 0; }
+  .home-cards .article-card .card-text { margin-top: 0; }
 }
 @media (min-width: 821px) {
   .home-hero { grid-template-columns: 58fr 42fr; align-items: center; gap: 1.9rem; }
@@ -62,7 +74,12 @@
   .home-hero { gap: 2.5rem; }
 }
 @media (min-width: 1200px) {
-  .home-top ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* 카드와 순위가 같은 세로선에 놓이도록 열과 간격을 함께 정합니다. */
+  .home-cards, .home-top ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  .home-top { padding-bottom: 2.5rem; }
+  .home-top li { display: block; padding: 1rem 0 0; border-top: 2px solid var(--ink); }
+  .home-top__number { font-size: 1.75rem; }
+  .home-top__category { margin-top: .6rem; }
   .home-hero__lead { font-size: 1.0625rem; line-height: 1.75; }
   .home-hero__lead[aria-busy="true"] { min-height: 5.25em; }
 }

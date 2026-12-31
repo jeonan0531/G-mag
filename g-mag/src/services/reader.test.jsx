@@ -147,10 +147,11 @@ test.each(rows.map((row, index) => [row.title, index]))("home with %s featured: 
   expect(hero.textContent).toContain("약 1분 읽기");
   const latest = within(screen.getByRole("region", { name: "최신 기사" })).getAllByRole("heading", { level: 3 });
   expect(latest.map(h => h.textContent)).toEqual(rows.filter(row => row.title !== title).map(row => row.title));
+  expect(screen.queryByRole("region", { name: /추천 기사$/ })).toBeNull();
 
-  const top = screen.getByRole("region", { name: "많이 읽힌 기사 TOP 4" });
+  const top = screen.getByRole("region", { name: "많이 읽힌 기사 TOP 3" });
   expect(within(top).getAllByRole("listitem").map(item => within(item).getByRole("link").textContent))
-    .toEqual(["기존 기사", "신규 기사", "4기 기사", "희귀 태그 기사"]);
+    .toEqual(["기존 기사", "신규 기사", "4기 기사"]);
   expect(within(top).queryByRole("img")).toBeNull();
   expect(within(top).getByText("조회 25")).toBeTruthy();
   // The ranking repeats counts as text, so each labelled icon still matches once.
@@ -164,7 +165,7 @@ test("a category with one article shows it once, without a shuffle, latest list 
   expect(await screen.findByText("본문 79")).toBeTruthy();
   expect(screen.queryByRole("region", { name: /최신 기사$/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "다른 기사" })).toBeNull();
-  expect(screen.queryByRole("heading", { name: /TOP 4/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: /TOP/ })).toBeNull();
 });
 
 const withTables = changes => supabase.from.mockImplementation(table => {
@@ -174,6 +175,51 @@ const withTables = changes => supabase.from.mockImplementation(table => {
   const result = query(table);
   tables[table] = original;
   return result;
+});
+
+// One featured and three latest articles come first; only older ones are recommended.
+test.each([[4, 0, false], [5, 1, false], [6, 2, false], [7, 3, false], [8, 3, true], [9, 3, true]])(
+  "with %i articles home recommends %i older ones", async (total, count, canRefresh) => {
+    withTables({ gmag_articles: Array.from({ length: total }, (_, index) => (
+      { ...rows[0], id: 100 - index, title: `기사 ${index}` }
+    )) });
+    open("/");
+    await screen.findByRole("region", { name: "대표 기사" });
+    const region = screen.queryByRole("region", { name: "오늘의 추천 기사" });
+    expect(region ? within(region).getAllByRole("link") : []).toHaveLength(count);
+    expect(Boolean(screen.queryByRole("button", { name: "다른 추천" }))).toBe(canRefresh);
+    if (!canRefresh) return;
+    const shown = () => within(region).getAllByRole("heading", { level: 3 }).map(heading => heading.textContent);
+    const before = shown();
+    fireEvent.click(screen.getByRole("button", { name: "다른 추천" }));
+    // Always three different cards, and every article not shown before comes in.
+    expect(new Set(shown()).size).toBe(3);
+    expect(new Set([...before, ...shown()]).size).toBe(total - 4);
+  });
+
+test("going back after the catalog changed keeps the recommendations still published, in place", async () => {
+  random = jest.spyOn(Math, "random").mockReturnValue(0);
+  const catalog = Array.from({ length: 20 }, (_, index) => ({ ...rows[0], id: 100 - index, title: `기사 ${index}` }));
+  const recommended = () => within(screen.getByRole("region", { name: "오늘의 추천 기사" }))
+    .getAllByRole("link").map(link => link.getAttribute("href"));
+  withTables({ gmag_articles: catalog });
+  const router = open("/");
+  await screen.findByRole("region", { name: "오늘의 추천 기사" });
+  fireEvent.click(screen.getByRole("button", { name: "다른 추천" }));
+  const before = recommended();
+  await act(async () => { await router.navigate("/postlist"); });
+
+  // One article is new, and the second recommendation was withdrawn.
+  withTables({ gmag_articles: [{ ...rows[0], id: 200, title: "새 기사" }, ...catalog]
+    .filter(row => `/post/${row.id}` !== before[1]) });
+  random.mockReturnValue(0.5);
+  await act(async () => { await router.navigate(-1); });
+  await screen.findByRole("region", { name: "오늘의 추천 기사" });
+  const after = recommended();
+  expect(screen.getByRole("region", { name: "최신 기사" }).textContent).toContain("새 기사");
+  expect([after[0], after[2]]).toEqual([before[0], before[2]]);
+  expect(after).toHaveLength(3);
+  expect(before).not.toContain(after[1]);
 });
 
 test("an empty category explains itself and links to the full list", async () => {
@@ -200,7 +246,7 @@ test("the ranking stays hidden until some article has been read", async () => {
   await screen.findByRole("region", { name: "대표 기사" });
   expect(await screen.findByText(/^본문/)).toBeTruthy();
   expect(screen.getAllByLabelText("조회수 0")).toHaveLength(4);
-  expect(screen.queryByRole("heading", { name: /TOP 4/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: /TOP/ })).toBeNull();
 });
 
 const selectedTab = () => screen.getByRole("group", { name: "기사 분야" }).querySelector('[aria-pressed="true"]').textContent;

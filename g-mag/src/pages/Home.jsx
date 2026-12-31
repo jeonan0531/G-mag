@@ -28,7 +28,7 @@ function FeaturedArticle({ post, onShuffle }) {
           <p className="article-byline"><ArticleByline post={post} minutes={minutes} /></p>
           <div className="home-hero__actions">
             <span className="home-hero__go" aria-hidden="true">기사 읽기 →</span>
-            {onShuffle && <button type="button" onClick={() => { setShuffled(true); onShuffle(); }}>
+            {onShuffle && <button type="button" className="home-refresh" onClick={() => { setShuffled(true); onShuffle(); }}>
               <span aria-hidden="true">↻</span> 다른 기사
             </button>}
           </div>
@@ -39,15 +39,39 @@ function FeaturedArticle({ post, onShuffle }) {
   );
 }
 
+function HomeCards({ posts }) {
+  return <div className="home-cards">
+    {posts.map(post => <PreviewPost key={post.url} post={post} heading="h3" column="" />)}
+  </div>;
+}
+
+function RecommendedArticles({ posts, label, onRefresh }) {
+  const [refreshed, setRefreshed] = useState(false);
+  return (
+    <section className="page-frame home-section" aria-labelledby="home-recommended-title">
+      <div className="home-section-header">
+        <h2 className="home-heading" id="home-recommended-title">{label}오늘의 추천 기사</h2>
+        {onRefresh && <button type="button" className="home-refresh" onClick={() => { setRefreshed(true); onRefresh(); }}>
+          <span aria-hidden="true">↻</span> 다른 추천
+        </button>}
+      </div>
+      <HomeCards posts={posts} />
+      <span className="visually-hidden" aria-live="polite">
+        {refreshed && `추천 기사가 바뀌었습니다: ${posts.map(post => post.title).join(", ")}`}
+      </span>
+    </section>
+  );
+}
+
 function PopularArticles({ posts, label }) {
   // The catalog is newest first, and stable sorting keeps that order for ties.
-  const top = posts.filter(post => post.viewCount != null).sort((a, b) => b.viewCount - a.viewCount).slice(0, 4);
+  const top = posts.filter(post => post.viewCount != null).sort((a, b) => b.viewCount - a.viewCount).slice(0, 3);
   // One article, or articles nobody has read yet, make no ranking.
   if (posts.length < 2 || !top[0]?.viewCount) return null;
   return (
     <section className="home-top" aria-labelledby="home-top-title">
       <div className="page-frame">
-        <h2 className="home-heading" id="home-top-title">{label}많이 읽힌 기사 TOP 4</h2>
+        <h2 className="home-heading" id="home-top-title">{label}많이 읽힌 기사 TOP 3</h2>
         <ol>
           {top.map((post, index) => <li key={post.url}>
             <span className="home-top__number" aria-hidden="true">0{index + 1}</span>
@@ -64,10 +88,9 @@ function PopularArticles({ posts, label }) {
 }
 
 function HomeVisit({ entry, posts, loading, error }) {
-  const { category, inCategory, featured, selectCategory, shuffle } = useHomeVisit(entry, posts);
+  const { category, inCategory, featured, latest, recommended, selectCategory, shuffle, recommendMore } = useHomeVisit(entry, posts);
   const header = categoryHeader(category);
   const empty = !loading && !error && !inCategory.length;
-  const latest = inCategory.filter(post => post !== featured).slice(0, 6);
   const label = category === ALL ? "" : `${CATEGORIES.find(({ id }) => id === category).name} `;
   const chooseCategory = id => {
     selectCategory(id);
@@ -83,13 +106,12 @@ function HomeVisit({ entry, posts, loading, error }) {
         {loading && <p className="page-frame page-loading" role="status">기사를 불러오는 중입니다…</p>}
         {error && <p className="page-frame" role="alert">기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>}
         {empty && <p className="page-frame home-empty">아직 등록된 기사가 없습니다.</p>}
-        {featured && <FeaturedArticle key={category} post={featured} onShuffle={inCategory.length > 1 ? shuffle : null} />}
-        {latest.length > 0 && <section className="page-frame home-latest" aria-labelledby="home-latest-title">
+        {featured && <FeaturedArticle key={category} post={featured} onShuffle={shuffle} />}
+        {latest.length > 0 && <section className="page-frame home-section" aria-labelledby="home-latest-title">
           <h2 className="home-heading" id="home-latest-title">{label}최신 기사</h2>
-          <div className="row gx-4">
-            {latest.map(post => <PreviewPost key={post.url} post={post} heading="h3" />)}
-          </div>
+          <HomeCards posts={latest} />
         </section>}
+        {recommended.length > 0 && <RecommendedArticles key={`${category}-recommended`} posts={recommended} label={label} onRefresh={recommendMore} />}
         <PopularArticles posts={inCategory} label={label} />
         <div className="page-frame home-more">
           {category === ALL || empty
