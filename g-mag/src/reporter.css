@@ -1,6 +1,5 @@
-/* Redaktion design tokens, shared by the reporter pages, studio and admin.
-   They stay on these three roots so the reader pages never inherit them. */
-.desk, .desk-status, #mainNav.desk-nav {
+/* Redaktion design tokens, shared by every page. --font-sans lives in styles.css. */
+:root {
   /* Surfaces */
   --surface: #ffffff;
   --surface-soft: #f4f7f8;
@@ -42,7 +41,6 @@
   --control-height: 2.75rem;
   --ease: 160ms ease-out;
   /* Type */
-  --font-sans: "Open Sans", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --font-latin: Lora, Georgia, serif;
 }
 
@@ -118,6 +116,8 @@
   }
 }
 @media (min-width: 1200px) {
+  /* Same edges as .page-frame */
+  #mainNav > .container { max-width: 82.5rem; padding-inline: 2.5rem !important; }
   #mainNav.desk-nav .navbar-nav > li.nav-item > a.nav-link.active::after { inset-inline: 1rem; }
 }
 @media (max-width: 991.98px) {
@@ -422,13 +422,6 @@ header.masthead .reporter-byline { color: inherit; text-decoration: underline; t
   font-size: 1.35rem;
 }
 .reporter-heading span { color: var(--accent); }
-.reporter-posts .card { height: 100%; overflow: hidden; border-color: var(--rule); border-radius: var(--radius); transition: border-color var(--ease), box-shadow var(--ease); }
-.reporter-posts .card:hover { border-color: var(--accent); box-shadow: var(--shadow-raised); }
-.reporter-posts .card a { color: var(--ink); text-decoration: none; }
-.reporter-posts .card a:focus-visible { outline-offset: -2px; }
-.reporter-posts .card-img-top { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.reporter-posts .card-title { font-size: 1.15rem; line-height: 1.5; letter-spacing: -0.02em; }
-.reporter-posts .card-text { margin: 0.75rem 0 0; color: var(--ink-muted); font-size: 0.875rem; }
 @media (max-width: 575px) {
   .reporter-intro { flex-direction: column; align-items: flex-start; }
   .reporter-intro .reporter-avatar { width: 6rem; font-size: 2.3rem; }
@@ -446,7 +439,7 @@ header.masthead .reporter-byline { color: inherit; text-decoration: underline; t
 .desk-login-card .desk-form .desk-action { min-height: 3rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  .desk, .desk-status, #mainNav.desk-nav { --ease: 0s; }
+  :root { --ease: 0s; }
   .reporter-card:hover, .reporter-card:hover .reporter-count span { transform: none; }
   .desk-status::before, .desk-loading::before { animation-duration: 6s; }
 }

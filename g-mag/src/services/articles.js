@@ -161,6 +161,15 @@ export function listArticles() {
   return isSupabaseConfigured ? shared("catalog", loadCatalog) : Promise.resolve(staticArticles);
 }
 
+// Body of one published article, for summaries on pages that only loaded the list.
+export function readArticleBody(id) {
+  return shared("body:" + id, async () => {
+    const row = await read(supabase.from("gmag_articles").select("content_html")
+      .eq("status", "published").eq("id", String(id)).maybeSingle());
+    return row?.content_html ?? null;
+  });
+}
+
 export function readArticle(key) {
   if (!key) return Promise.resolve({ posts: [], post: null });
   if (!isSupabaseConfigured) {

@@ -5,6 +5,9 @@ import useArticles from "../hooks/useArticles";
 import SeriesNav from "../components/SeriesNav";
 import ShareButton from "../components/ShareButton";
 import ViewCount from "../components/ViewCount";
+import { CategoryBadge } from "../components/ArticleInfo";
+import { getArticleMeta } from "../articleMeta";
+import { readingMinutes } from "../lib/articleText";
 import { recordArticleView } from "../lib/articleViews";
 import { sanitizeHtml } from "../lib/sanitizeHtml";
 import RelatedArticles from "./RelatedArticles";
@@ -19,6 +22,8 @@ export default function PostPage() {
   const redirecting = Boolean(!params.name && post?.legacyDirectory && pathname !== post.url);
   const Content = useMemo(() => directory
     ? React.lazy(() => import(`./${directory}/Content`)) : null, [directory]);
+  // Static fallback articles are code modules without measurable HTML.
+  const minutes = useMemo(() => readingMinutes(post?.contentHtml), [post]);
   useEffect(() => {
     if (!post && !loading) document.title = error
       ? "기사를 불러오지 못했습니다 | German Magazine"
@@ -34,7 +39,7 @@ export default function PostPage() {
   }, [post, redirecting]);
   if (loading || error) return <>
     <Title title={error ? "기사를 불러오지 못했습니다" : undefined} />
-    <main className="container text-center mb-5" role={loading ? "status" : "alert"}>
+    <main className={`container text-center mb-5${loading ? " page-loading" : ""}`} role={loading ? "status" : "alert"}>
       {loading ? "기사를 불러오는 중입니다…" : <>
         <p>기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
         <Link to="/postlist">전체 기사 목록으로 돌아가기</Link>
@@ -53,10 +58,12 @@ export default function PostPage() {
     : post.viewCount;
   return <>
     <Title image={directory ? `./${directory}/` : undefined} backgroundUrl={post.coverImageUrl} title={post.title}
+      eyebrow={<CategoryBadge category={getArticleMeta(post)?.category} linked />}
       subtitle={<>{post.cohort && `${post.cohort} · `}
         <Link className="reporter-byline" to={`/reporter/${post.reporterUsername}`}>{post.reporter} 기자</Link>
         {" · "}<span className="article-meta-date">{post.date}</span>
-        {displayedViews != null && <>{" "}<ViewCount count={displayedViews} separator /></>}</>}
+        {displayedViews != null && <>{" "}<ViewCount count={displayedViews} separator /></>}
+        {minutes !== null && <>{" · "}<span className="article-reading-time">약 {minutes}분 읽기</span></>}</>}
       className={post.cohort ? "cohort-heading" : ""} />
     <main className="container px-4 px-lg-5">
       <div className="row gx-4 gx-lg-5 justify-content-center">

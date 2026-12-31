@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, Outlet } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { trackPageView } from "../analytics";
@@ -8,7 +8,7 @@ import PostPage from "../pages/Post";
 import defaultImage from "../assets/배경.png";
 import HomePage from "../pages/Home";
 import PostListPage from "../pages/PostList";
-import { listArticles } from "./articles";
+import { listArticles, readArticleBody } from "./articles";
 import { resetViewedSession } from "../lib/articleViews";
 import { relatedArticles } from "../articleMeta";
 
@@ -62,6 +62,7 @@ const originalLocation = window.location;
 beforeEach(() => {
   jest.clearAllMocks();
   sessionStorage.clear();
+  window.history.replaceState(null, "");
   resetViewedSession();
   process.env = { ...originalEnv, NODE_ENV: "production", REACT_APP_GA_HOSTNAME: "g-mag.netlify.app" };
   Object.defineProperty(window, "location", {
@@ -74,6 +75,10 @@ beforeEach(() => {
     return Promise.resolve({ data: (existing?.view_count ?? 0) + 1, error: null });
   });
 });
+
+// Restored even when a test fails: Jest itself needs Math.random to print the error.
+let random;
+afterEach(() => random?.mockRestore());
 
 afterAll(() => {
   process.env = originalEnv;
@@ -124,6 +129,171 @@ test("home and list filter DB cards and use thumbnails with cover fallback", asy
   await act(async () => { await router.navigate("/postlist?category=life"); });
   expect(await screen.findByAltText("신규 기사")).toBeTruthy();
   expect(screen.getAllByRole("img")).toHaveLength(1);
+  expect(screen.getByText("생활·문화", { selector: ".category-badge" })).toBeTruthy();
+});
+
+test("the featured summary loads one published body and never a draft", async () => {
+  expect(await readArticleBody(81)).toContain("본문 81");
+  expect(await readArticleBody(55)).toBeNull();
+});
+
+// Every article must behave the same when chosen, so the random pick cannot make this suite flaky.
+test.each(rows.map((row, index) => [row.title, index]))("home with %s featured: summary, no repeat and a view ranking", async (title, index) => {
+  random = jest.spyOn(Math, "random").mockReturnValue((index + 0.5) / rows.length);
+  open("/");
+  const hero = await screen.findByRole("region", { name: "대표 기사" });
+  expect(within(hero).getByRole("heading", { level: 2 }).textContent).toBe(title);
+  expect(await within(hero).findByText("본문 " + rows[index].id)).toBeTruthy();
+  expect(hero.textContent).toContain("약 1분 읽기");
+  const latest = within(screen.getByRole("region", { name: "최신 기사" })).getAllByRole("heading", { level: 3 });
+  expect(latest.map(h => h.textContent)).toEqual(rows.filter(row => row.title !== title).map(row => row.title));
+
+  const top = screen.getByRole("region", { name: "많이 읽힌 기사 TOP 4" });
+  expect(within(top).getAllByRole("listitem").map(item => within(item).getByRole("link").textContent))
+    .toEqual(["기존 기사", "신규 기사", "4기 기사", "희귀 태그 기사"]);
+  expect(within(top).queryByRole("img")).toBeNull();
+  expect(within(top).getByText("조회 25")).toBeTruthy();
+  // The ranking repeats counts as text, so each labelled icon still matches once.
+  expect(screen.getAllByLabelText("조회수 25")).toHaveLength(1);
+});
+
+test("a category with one article shows it once, without a shuffle, latest list or ranking", async () => {
+  open("/");
+  await screen.findByRole("region", { name: "대표 기사" });
+  fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
+  expect(await screen.findByText("본문 79")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: /최신 기사$/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "다른 기사" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: /TOP 4/ })).toBeNull();
+});
+
+const withTables = changes => supabase.from.mockImplementation(table => {
+  const original = tables[table];
+  if (!(table in changes)) return query(table);
+  tables[table] = changes[table];
+  const result = query(table);
+  tables[table] = original;
+  return result;
+});
+
+test("an empty category explains itself and links to the full list", async () => {
+  withTables({ gmag_articles: rows.filter(row => row.category_id !== "language") });
+  open("/");
+  await screen.findByRole("region", { name: "대표 기사" });
+  expect(screen.queryByText("아직 등록된 기사가 없습니다.")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "언어·교육" }));
+  expect(screen.getByText("아직 등록된 기사가 없습니다.")).toBeTruthy();
+  expect(screen.queryByRole("region")).toBeNull();
+  expect(screen.getByRole("link", { name: "더 많은 글이 궁금하다면? →" }).getAttribute("href")).toBe("/postlist");
+});
+
+test("an empty catalog shows the notice only after loading finished", async () => {
+  withTables({ gmag_articles: [] });
+  open("/");
+  expect(screen.queryByText("아직 등록된 기사가 없습니다.")).toBeNull();
+  expect(await screen.findByText("아직 등록된 기사가 없습니다.")).toBeTruthy();
+});
+
+test("the ranking stays hidden until some article has been read", async () => {
+  withTables({ gmag_article_views: rows.map(row => ({ article_id: row.id, view_count: 0 })) });
+  open("/");
+  await screen.findByRole("region", { name: "대표 기사" });
+  expect(await screen.findByText(/^본문/)).toBeTruthy();
+  expect(screen.getAllByLabelText("조회수 0")).toHaveLength(4);
+  expect(screen.queryByRole("heading", { name: /TOP 4/ })).toBeNull();
+});
+
+const selectedTab = () => screen.getByRole("group", { name: "기사 분야" }).querySelector('[aria-pressed="true"]').textContent;
+const featuredTitle = () => document.querySelector(".home-hero h2").textContent;
+
+test("consecutive home addresses are separate visits with their own tab and featured article", async () => {
+  random = jest.spyOn(Math, "random").mockReturnValue(0.1);
+  const router = open("/?utm_source=qa");
+  await screen.findByRole("region", { name: "대표 기사" });
+  fireEvent.click(screen.getByRole("button", { name: "다른 기사" }));
+  const all = featuredTitle();
+  fireEvent.click(screen.getByRole("button", { name: "사회·역사" }));
+  expect(featuredTitle()).toBe("희귀 태그 기사");
+
+  random.mockReturnValue(0.7);
+  await act(async () => { await router.navigate("/"); });
+  expect(selectedTab()).toBe("전체");
+  fireEvent.click(screen.getByRole("button", { name: "다른 기사" }));
+  expect(featuredTitle()).not.toBe(all);
+
+  await act(async () => { await router.navigate(-1); });
+  expect(router.state.location.search).toBe("?utm_source=qa");
+  expect(selectedTab()).toBe("사회·역사");
+  expect(featuredTitle()).toBe("희귀 태그 기사");
+  fireEvent.click(screen.getByRole("button", { name: "전체" }));
+  expect(featuredTitle()).toBe(all);
+  expect(await screen.findByText(/^본문/)).toBeTruthy();
+});
+
+// Clicks in the same turn as the commit, before React has run that render's passive effects.
+function clickOnFirstPaint(selector) {
+  return new Promise(resolve => {
+    const observer = new MutationObserver(() => {
+      const target = document.querySelector(selector);
+      if (!target) return;
+      observer.disconnect();
+      const title = featuredTitle();
+      target.click();
+      resolve(title);
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+test("shuffling the moment the featured article appears is never undone", async () => {
+  random = jest.spyOn(Math, "random").mockReturnValue(0);
+  const clicked = clickOnFirstPaint(".home-hero button");
+  open("/");
+  await waitFor(() => expect(document.querySelector(".home-hero")).toBeTruthy());
+  expect(await clicked).toBe("신규 기사");
+  expect(await screen.findByText("본문 80")).toBeTruthy();
+  expect(featuredTitle()).toBe("기존 기사");
+});
+
+test("opening the featured article the moment it appears still brings the reader back to it", async () => {
+  random = jest.spyOn(Math, "random").mockReturnValue(0);
+  const clicked = clickOnFirstPaint(".home-hero h2 a");
+  const router = open("/");
+  expect(await screen.findByText("본문 81", { selector: "article p" })).toBeTruthy();
+  random.mockReturnValue(0.9);
+  await act(async () => { await router.navigate(-1); });
+  await waitFor(() => expect(document.querySelector(".home-hero")).toBeTruthy());
+  expect(featuredTitle()).toBe(await clicked);
+});
+
+test("a slow summary of the previous featured article never replaces the current one", async () => {
+  const waiting = [];
+  supabase.from.mockImplementation(table => ({
+    ...query(table), maybeSingle: () => new Promise(resolve => waiting.push(resolve)),
+  }));
+  random = jest.spyOn(Math, "random").mockReturnValue(0);
+  open("/");
+  const hero = await screen.findByRole("region", { name: "대표 기사" });
+  expect(hero.querySelector(".home-hero__lead").getAttribute("aria-busy")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "다른 기사" }));
+  expect(within(hero).getByRole("heading", { level: 2 }).textContent).toBe("기존 기사");
+  await waitFor(() => expect(waiting).toHaveLength(2));
+  await act(async () => { waiting[1]({ data: { content_html: "<p>새 요약</p>" } }); });
+  expect(within(hero).getByText("새 요약")).toBeTruthy();
+  await act(async () => { waiting[0]({ data: { content_html: "<p>늦은 요약</p>" } }); });
+  expect(within(hero).getByText("새 요약")).toBeTruthy();
+  expect(within(hero).queryByText("늦은 요약")).toBeNull();
+});
+
+test("a failed summary request leaves the featured article readable", async () => {
+  supabase.from.mockImplementation(table => ({
+    ...query(table), maybeSingle: () => Promise.reject(new Error("offline")),
+  }));
+  open("/");
+  const hero = await screen.findByRole("region", { name: "대표 기사" });
+  await waitFor(() => expect(hero.querySelector(".home-hero__lead")).toBeNull());
+  expect(within(hero).getByRole("link")).toBeTruthy();
+  expect(hero.textContent).not.toContain("분 읽기");
 });
 
 test("view sorting is stable, preserves filters and does not mutate the latest order", async () => {
@@ -155,7 +325,9 @@ test("one page view per loaded DB article across all route shapes, no stale or d
   expect(screen.getByRole("article").innerHTML).not.toContain("<script");
   expect(screen.getByRole("banner").style.backgroundImage).toContain("/81.webp");
   expect(screen.getByRole("link", { name: "전우빈 기자" }).getAttribute("href")).toBe("/reporter/writer");
-  expect(document.querySelector(".article-end a").textContent).toContain("4기 기사");
+  expect(screen.getByRole("link", { name: "생활·문화" }).getAttribute("href")).toBe("/postlist?category=life");
+  expect(screen.getByRole("banner").textContent).toContain("약 1분 읽기");
+  expect(document.querySelector(".related-list a").textContent).toContain("4기 기사");
   expect(supabase.from.mock.calls.filter(([table]) => table === "gmag_articles")).toHaveLength(2);
   for (const [index, row] of rows.slice(0, 3).entries()) {
     const path = "/post/" + (row.legacy_directory ?? row.id);

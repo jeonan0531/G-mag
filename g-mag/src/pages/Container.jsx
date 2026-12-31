@@ -1,20 +1,8 @@
-// export default function Container(props) {
-//   return (
-//     <>
-//       <div class="container px-4 px-lg-5">
-//         <div class="row gx-4 gx-lg-5 justify-content-center">
-//           <div class="col-md-10 col-lg-8 col-xl-7">{props.children}</div>
-//         </div>
-//       </div>
-//     </>
-//   );
-// }
-export default function Container(props) {
+// Wide centred frame for card pages. Articles keep their own narrow text column.
+export default function Container({ children }) {
   return (
-    <>
-      <div className="container px-4 px-lg-5">
-        <div className="row gx-4 gx-lg-5 ">{props.children}</div>
-      </div>
-    </>
+    <div className="page-frame">
+      <div className="row gx-4">{children}</div>
+    </div>
   );
 }

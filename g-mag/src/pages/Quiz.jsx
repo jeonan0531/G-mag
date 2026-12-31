@@ -1,4 +1,4 @@
-import { articleDirectory, articleUrl } from "../articlePaths";
+import { articleUrl } from "../articlePaths";
 import Container from "./Container.jsx";
 import PreviewPost from "./PreviewPost.jsx";
 import Title from "./Title";
@@ -45,16 +45,7 @@ export default function Quiz() {
 
       <Container>
         <>
-          {quiz_list.map((post, index) => (
-            <PreviewPost
-              key={articleUrl(post)}
-              to={articleUrl(post)}
-              title={post.title}
-              meta={`${post.reporter} 기자 / ${post.date}`}
-              bgImg={`./${articleDirectory(post)}/`}
-              cohort={post.cohort}
-            />
-          ))}
+          {quiz_list.map(post => <PreviewPost key={articleUrl(post)} post={post} />)}
         </>
       </Container>
     </>

@@ -64,9 +64,9 @@
     rgba(255, 255, 255, 0.15),
     rgba(255, 255, 255, 0)
   );
-  --bs-body-font-family: Lora, -apple-system, BlinkMacSystemFont, Segoe UI,
-    Roboto, Helvetica Neue, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
+  --font-sans: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo",
+    "Malgun Gothic", system-ui, sans-serif;
+  --bs-body-font-family: var(--font-sans);
   --bs-body-font-size: 1rem;
   --bs-body-font-weight: 400;
   --bs-body-line-height: 1.5;
@@ -211,9 +211,7 @@ h1,
 .h1 {
   margin-top: 0;
   margin-bottom: 0.5rem;
-  font-family: "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -2915,9 +2913,7 @@ textarea.form-control.is-invalid {
 .btn {
   --bs-btn-padding-x: 1.75rem;
   --bs-btn-padding-y: 1rem;
-  --bs-btn-font-family: Open Sans, -apple-system, BlinkMacSystemFont, Segoe UI,
-    Roboto, Helvetica Neue, Arial, sans-serif, Apple Color Emoji, Segoe UI Emoji,
-    Segoe UI Symbol, Noto Color Emoji;
+  --bs-btn-font-family: var(--font-sans);
   --bs-btn-font-size: 0.875rem;
   --bs-btn-font-weight: 800;
   --bs-btn-line-height: 1.5;
@@ -3005,19 +3001,19 @@ fieldset:disabled .btn {
 
 .btn-primary {
   --bs-btn-color: #fff;
-  --bs-btn-bg: #0085a1;
-  --bs-btn-border-color: #0085a1;
+  --bs-btn-bg: #006e82;
+  --bs-btn-border-color: #006e82;
   --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #007189;
-  --bs-btn-hover-border-color: #006a81;
+  --bs-btn-hover-bg: #00586a;
+  --bs-btn-hover-border-color: #00586a;
   --bs-btn-focus-shadow-rgb: 38, 151, 175;
   --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #006a81;
-  --bs-btn-active-border-color: #006479;
+  --bs-btn-active-bg: #00586a;
+  --bs-btn-active-border-color: #00586a;
   --bs-btn-active-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.125);
   --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: #0085a1;
-  --bs-btn-disabled-border-color: #0085a1;
+  --bs-btn-disabled-bg: #006e82;
+  --bs-btn-disabled-border-color: #006e82;
 }
 
 .btn-secondary {
@@ -5546,9 +5542,7 @@ fieldset:disabled .btn {
   display: block;
   padding: var(--bs-tooltip-arrow-height);
   margin: var(--bs-tooltip-margin);
-  font-family: "Lora", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 400;
   line-height: 1.5;
@@ -5669,9 +5663,7 @@ fieldset:disabled .btn {
   z-index: var(--bs-popover-zindex);
   display: block;
   max-width: var(--bs-popover-max-width);
-  font-family: "Lora", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
   font-style: normal;
   font-weight: 400;
   line-height: 1.5;
@@ -11027,9 +11019,7 @@ blockquote {
   z-index: 1030;
   border-bottom: 1px solid #dee2e6;
   background-color: #fff;
-  font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
 }
 #mainNav .navbar-brand {
   font-weight: 800;
@@ -11110,19 +11100,19 @@ footer {
 header.masthead {
   position: relative;
   margin-bottom: 3rem;
-  padding-top: calc(8rem + 57px);
-  padding-bottom: 8rem;
+  display: flex;
+  align-items: center;
+  min-height: 17rem;
+  padding-block: calc(2.25rem + 57px) 2.25rem;
   background: no-repeat center center;
   background-color: #6c757d;
   background-size: cover;
   background-attachment: scroll;
 }
-/* Public page titles share the full container. Article covers keep their own padding. */
+/* Heights are minimums everywhere: long article titles and bylines may grow them. */
 header.masthead.masthead--page {
-  display: flex;
-  align-items: center;
-  min-height: 25rem;
-  padding-block: calc(3rem + 57px) 3rem;
+  min-height: 15rem;
+  padding-block: calc(1.25rem + 57px) 1.25rem;
   word-break: keep-all;
   text-wrap: pretty;
 }
@@ -11133,8 +11123,7 @@ header.masthead:before {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: #212529;
-  opacity: 0.5;
+  background: linear-gradient(#0f2028b8, #0f2028a8 45%, #0f2028b0);
 }
 header.masthead .page-heading,
 header.masthead .post-heading,
@@ -11149,68 +11138,67 @@ header.masthead .page-heading h1,
 header.masthead .page-heading .h1,
 header.masthead .site-heading h1,
 header.masthead .site-heading .h1 {
-  font-size: 3rem;
+  font-size: 2.75rem;
+  letter-spacing: -0.03em;
 }
 header.masthead .page-heading .subheading,
 header.masthead .site-heading .subheading {
-  font-size: clamp(1rem, 3.7vw, 1.5rem);
-  font-weight: 300;
+  font-size: clamp(1rem, 1.6vw, 1.1875rem);
+  font-weight: 500;
   line-height: 1.4;
   display: block;
   margin-top: 0.625rem;
-  font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
 }
 header.masthead .post-heading h1,
 header.masthead .post-heading .h1 {
-  font-size: 2.25rem;
+  font-size: 2rem;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+  text-wrap: balance;
 }
 header.masthead .post-heading .meta,
 header.masthead .post-heading .subheading {
-  line-height: 1.1;
+  line-height: 1.6;
   display: block;
 }
 header.masthead .post-heading .subheading {
-  font-size: 1.5rem;
+  font-size: 0.9375rem;
   font-weight: 600;
-  margin: 0.75rem 0 2rem;
-  font-family: "Open Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji",
-    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  margin: 0.9rem 0 0;
+  font-family: var(--font-sans);
 }
 header.masthead .post-heading .meta {
   font-size: 1.25rem;
   font-weight: 300;
   font-style: italic;
-  font-family: "Lora", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-    "Segoe UI Symbol", "Noto Color Emoji";
+  font-family: var(--font-sans);
 }
 header.masthead .post-heading .meta a {
   color: #fff;
 }
 @media (min-width: 992px) {
   header.masthead {
-    padding-top: 12.5rem;
-    padding-bottom: 12.5rem;
+    min-height: 24rem;
+    padding-block: 7.5rem 3.5rem;
   }
   header.masthead.masthead--page {
-    min-height: 33rem;
-    padding-block: 5rem;
+    min-height: 19.5rem;
+    padding-block: 5.5rem 1.75rem;
   }
   header.masthead .page-heading h1,
   header.masthead .page-heading .h1,
   header.masthead .site-heading h1,
   header.masthead .site-heading .h1 {
-    font-size: clamp(3rem, 6.5vw, 5rem);
+    font-size: 3.25rem;
   }
   header.masthead .post-heading h1,
   header.masthead .post-heading .h1 {
-    font-size: 3.5rem;
+    font-size: 2.875rem;
   }
   header.masthead .post-heading .subheading {
-    font-size: 1.875rem;
+    font-size: 1.125rem;
   }
 }
 
@@ -11309,7 +11297,7 @@ header.masthead h1 {
 @media (max-width: 575.98px) {
   header.masthead .site-heading h1,
   header.masthead .page-heading h1 {
-    font-size: clamp(1.75rem, 7.5vw, 2.5rem);
+    font-size: clamp(1.75rem, 8.5vw, 2.25rem);
   }
   #mainNav .navbar-brand {
     max-width: 100%;

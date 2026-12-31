@@ -20,7 +20,7 @@ test("navigation resets both axes after the destination renders, without smooth 
   try {
     expect(window.history.scrollRestoration).toBe("manual");
     await act(async () => { await router.navigate("/postlist"); });
-    expect(observations.at(-1)).toEqual({ options: { top: 0, left: 0, behavior: "auto" },
+    expect(observations.at(-1)).toEqual({ options: { top: 0, left: 0, behavior: "instant" },
       behavior: "auto", destination: "Latest articles" });
     expect(document.documentElement.style.scrollBehavior).toBe("smooth");
     await act(async () => { await router.navigate(-1); });

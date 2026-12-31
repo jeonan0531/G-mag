@@ -57,6 +57,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 기자 스튜디오(보호 라우트, 지연 로딩): `/login`, `/studio`, `/studio/write`, `/studio/edit/:id`, `/studio/profile`
   - 운영진 화면(운영진 전용, 지연 로딩): `/admin` (`AdminRoute.jsx` + `Admin.jsx`: 기자·전체 기사·연작 관리)
   - 정적 유지 페이지: `/about`, `/exchange`(이군호 교수님 퇴임 인터뷰 `src/pages/이군호/1/`, 장채홍 교환학생 인터뷰 `src/pages/장채홍/1/` 포함), `/memoir`, `/quiz`(홈 버튼 제거, 직접 URL 호환 유지)
+  - 홈(`Home.jsx`, `hooks/useHomeVisit.js`, `hooks/useArticleSummary.js`): 분야별 랜덤 대표 기사 1편(방문 기록별 탭·대표 기사를 `sessionStorage`에 최근 30건 유지, `↻ 다른 기사`로 교체, 본문 요약은 해당 1편만 조회) + 대표 기사를 뺀 최신 6편 + 조회수 TOP 4
 - **데이터 서비스 & 보안**:
   - `src/services/articles.js`, `src/services/reporters.js`, `src/services/admin.js`
   - 본문 렌더링은 `src/lib/sanitizeHtml.js`(DOMPurify)를 거치며, 신뢰 도메인(YouTube/Google Maps) `iframe`만 허용. 프로필 외부 링크는 `src/lib/safeLinks.js`로 `https:`/`mailto:`만 허용
@@ -66,8 +67,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 스타일
 
-- `src/styles.css`: Start Bootstrap Clean Blog 테마(메인 색 `#0085a1`)
-- `src/article.css`: 기사 본문(`.article-body`), 카드(`.cohort-card`), 분야 탭(`.category-tabs`), 이어서 읽기(`.article-end`), 반응형 임베드(`.article-embed`), 2열 사진(`.article-photo-pair`)
+- `src/styles.css`: Start Bootstrap Clean Blog 테마와 사이트 글꼴 `--font-sans`(Pretendard Variable). 색·모양 토큰(`--ink`, `--accent` 등)은 `src/reporter.css`의 `:root`에 있고 전 화면이 공유
+- `src/home.css`: 홈 대표 기사(`.home-hero`), 최신 기사, 많이 읽힌 기사 TOP 4(`.home-top`)
+- `src/article.css`: 기사 본문(`.article-body`), 공용 카드(`.article-card`), 카드 페이지 폭(`.page-frame`), 분야 탭(`.category-tabs`)·배지(`.category-badge`), 이어서 읽기(`.article-end`), 반응형 임베드(`.article-embed`), 2열 사진(`.article-photo-pair`)
 - `src/reporter.css`: 기자 목록·프로필·로그인·상단 내비게이션 버튼
 - `src/studio.css`: WYSIWYG 에디터·스튜디오 대시보드(모바일 375px 한 줄 가로 스크롤 도구막대 포함)
 - `src/admin.css`: `/admin` 운영진 관리 화면

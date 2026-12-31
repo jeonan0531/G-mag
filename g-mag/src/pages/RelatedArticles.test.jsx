@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import RelatedArticles from "./RelatedArticles";
 import reporters from "./reporters";
@@ -12,19 +12,29 @@ const bundesliga = reporters.find(post => post.reporter === "이지혁" && post.
 
 beforeEach(() => trackEvent.mockClear());
 
-test("shows plain-text tags and up to three related articles, series partner first", () => {
+const cards = () => screen.getAllByRole("listitem").map(item => within(item).getByRole("link"));
+
+test("tags link to a search and up to three related articles follow, series partner first", () => {
   renderFor({ post: bundesliga });
-  expect(screen.getByText("#축구")).toBeTruthy();
-  expect(screen.getByText("#축구").closest("a, button")).toBeNull();
-  expect(screen.getByRole("heading", { name: "이어서 읽기" })).toBeTruthy();
-  const cards = screen.getAllByRole("link");
-  expect(cards.length).toBeLessThanOrEqual(3);
-  expect(cards[0].querySelector(".card-title").textContent).toBe("분데스리가 그리고 대한민국 2");
+  expect(screen.getByRole("link", { name: "#축구" }).getAttribute("href")).toBe(`/postlist?q=${encodeURIComponent("축구")}`);
+  expect(screen.getByRole("heading", { level: 2, name: "이어서 읽기" })).toBeTruthy();
+  expect(cards().length).toBeLessThanOrEqual(3);
+  expect(within(cards()[0]).getByRole("heading", { level: 3 }).textContent).toBe("분데스리가 그리고 대한민국 2");
+  expect(cards()[0].querySelector(".category-badge")).toBeTruthy();
+  expect(cards()[0].querySelector("img")).toBeTruthy();
+});
+
+test("tags with reserved characters stay one search word in the address", () => {
+  const post = { reporter: "A", id: 1, date: "2024-01-01", title: "A1", category: "life", tags: ["R&B 음악"] };
+  renderFor({ post, posts: [post] });
+  const url = new URL(screen.getByRole("link", { name: "#R&B 음악" }).href);
+  expect(url.searchParams.get("q")).toBe("R&B 음악");
 });
 
 test("clicking a related card reports from, to and position", () => {
   renderFor({ post: bundesliga });
-  fireEvent.click(screen.getAllByRole("link")[0]);
+  fireEvent.click(cards()[0]);
+  expect(trackEvent).toHaveBeenCalledTimes(1);
   expect(trackEvent).toHaveBeenCalledWith("related_article_click",
     { from_article: "이지혁/2", to_article: "이지혁/3", position: 1 });
 });

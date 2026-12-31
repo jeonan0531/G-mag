@@ -81,7 +81,7 @@ export default function PostListPage() {
           </select>
           {!loading && !error && <div className="article-result-count" aria-live="polite">기사 {results.length}건</div>}
         </div>
-        {loading ? <p role="status">기사를 불러오는 중입니다…</p>
+        {loading ? <p className="page-loading" role="status">기사를 불러오는 중입니다…</p>
           : error ? <p role="alert">기사를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
           : <>
             {results.length === 0 && <div className="article-empty">

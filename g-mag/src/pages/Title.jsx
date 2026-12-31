@@ -12,6 +12,7 @@ export default function Title(props) {
         <div className="row gx-4 gx-lg-5 justify-content-center">
           <div className={isPage ? "col-12" : "col-md-10 col-lg-8 col-xl-7"}>
             <div className={heading}>
+              {props.eyebrow && <div className="masthead-eyebrow">{props.eyebrow}</div>}
               {props.title && <h1>{props.title}</h1>}
               {props.subtitle && <span className={subheading}>{props.subtitle}</span>}
             </div>

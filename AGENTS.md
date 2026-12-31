@@ -5,9 +5,9 @@
 `g-mag/` contains the React 18 magazine app, built with Create React App, React Router 6, Bootstrap 5, Supabase, and Tiptap v2.
 
 - `g-mag/src/pages/`: route components (reader pages, `/reporters`, `/reporter/:username`, `/login`, `/studio*`, `/admin`) and preserved legacy static article folders used for static fallback.
-- `g-mag/src/components/`: shared UI (`SeriesNav`, `ShareButton`, `ScrollToTopButton`, `CategoryTabs`, `ViewCount`), analytics, route guards (`ProtectedRoute`, `AdminRoute`), WYSIWYG editor (`ArticleEditor`, `ArticleMetadata`), and admin tab panels.
+- `g-mag/src/components/`: shared UI (`SeriesNav`, `ShareButton`, `ScrollToTopButton`, `CategoryTabs`, `ViewCount`, `ArticleInfo`), analytics, route guards (`ProtectedRoute`, `AdminRoute`), WYSIWYG editor (`ArticleEditor`, `ArticleMetadata`), and admin tab panels.
 - `g-mag/src/contexts/`, `hooks/`, `lib/`, `services/`: auth state, data fetching/CRUD services (`articles`, `reporters`, `admin`), Supabase client, HTML sanitization (`sanitizeHtml`), safe URL validation (`safeLinks`), WebP image compression/upload (`imageUpload`), and Tiptap extensions.
-- `g-mag/src/styles.css`, `article.css`, `reporter.css`, `studio.css`, `admin.css`: theme, article, reporter, studio, and admin styles.
+- `g-mag/src/styles.css`, `home.css`, `article.css`, `reporter.css`, `studio.css`, `admin.css`: theme, home, article, reporter, studio, and admin styles.
 - `g-mag/public/`: static assets and the HTML shell. Tests sit beside source files.
 - `supabase/`: PostgreSQL/RLS/Storage migrations (`migrations/001_gmag_init.sql`, additive security audit migration `migrations/002_gmag_audit_logs.sql`, additive article views migration `migrations/003_gmag_article_views.sql`, additive public reporters visibility migration `migrations/004_gmag_public_reporters_visibility.sql`), function config (`config.toml`), and `functions/gmag-admin/` Edge Function.
 - `scripts/`: operator CLI (`manage-reporter.mjs`), legacy migration script (`migrate-legacy-articles.mjs`), GA4 view backfill (`backfill-article-views.mjs`), BigQuery 60-day expiry check/backup (`backup-bigquery-ga4.mjs`), Telegram/GA4/security monitoring & reporting scripts (`scripts/monitoring/`), and Node.js regression tests.

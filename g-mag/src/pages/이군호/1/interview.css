@@ -21,7 +21,7 @@
 
 .interview-intro a {
   color: #f8d9a6;
-  font: 700 .8rem/1.5 "Open Sans", sans-serif;
+  font: 700 .8rem/1.5 var(--font-sans);
   letter-spacing: .12em;
   text-transform: uppercase;
 }

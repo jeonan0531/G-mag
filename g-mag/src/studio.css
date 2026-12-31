@@ -198,7 +198,7 @@ html:has(.studio-editor:not([hidden]) :is(.article-body, .article-fields *):focu
 /* The preview sits outside .desk, so the slate bar carries its own colours. */
 .preview-bar {
   position: sticky; top: 0; z-index: 6; padding: .6rem clamp(1rem, 4vw, 3rem); background: #172e37; color: white;
-  border-top: 1px solid #ffffff2e; box-shadow: 0 6px 18px -8px #172e3780; font: 600 .95rem/1.5 "Open Sans", system-ui, sans-serif;
+  border-top: 1px solid #ffffff2e; box-shadow: 0 6px 18px -8px #172e3780; font: 600 .95rem/1.5 var(--font-sans);
 }
 .preview-bar strong { padding: .1rem .65rem; border: 1px solid #6fd0e0; border-radius: 2rem; color: #6fd0e0; font-size: .85rem; }
 .preview-bar span { color: #c3d0d4; font-weight: 400; }

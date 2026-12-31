@@ -1,38 +1,28 @@
-import { NavLink } from "react-router-dom";
-import { articleDirectory, articleUrl } from "../articlePaths";
-import ViewCount from "../components/ViewCount";
+import { Link } from "react-router-dom";
+import { articleUrl } from "../articlePaths";
+import { getArticleMeta } from "../articleMeta";
+import { ArticleByline, CategoryBadge } from "../components/ArticleInfo";
+import { articleImage, staticImage } from "./articleImage";
+import "../article.css";
 
-function staticImage(directory) {
-  try {
-    return require(`${directory}미리보기.png`);
-  } catch {
-    return require(`${directory}배경.png`);
-  }
-}
-
-// Exchange and Quiz also supply standalone cards without an article model.
-export default function PreviewPost({ post, to, title, meta, cohort, bgImg, imageUrl, onClick }) {
+// Exchange also supplies standalone cards without an article model.
+export default function PreviewPost({ post, to, title, meta, bgImg, heading: Heading = "h2" }) {
   if (post) {
     to = post.url ?? articleUrl(post);
     title = post.title;
-    cohort = post.cohort;
-    meta = <>
-      {post.reporter} 기자 / <span className="article-meta-date">{post.date}</span>
-      {post.viewCount != null && <>{" "}<ViewCount count={post.viewCount} separator /></>}
-    </>;
-    imageUrl = post.thumbnailImageUrl || post.coverImageUrl;
-    if (post.isLegacyStatic !== false) bgImg = `./${articleDirectory(post)}/`;
+    meta = <ArticleByline post={post} />;
   }
   return (
-    <div className="col-sm-6 col-md-4 col-lg-4 col-xl-4 mb-4">
-      <div className={`card ${cohort ? "cohort-card" : ""}`}>
-        <NavLink to={to} onClick={onClick}>
-          <img alt={title} src={imageUrl || (bgImg && staticImage(bgImg))} className="card-img-top" />
-          <div className="card-body">
-            <h2 className="card-title">{title}</h2>
-            <p className="card-text">{meta}</p>
+    <div className="col-sm-6 col-xl-4 article-card-column">
+      <div className="article-card">
+        <Link to={to}>
+          <img alt={title} src={post ? articleImage(post) : staticImage(bgImg)} loading="lazy" className="article-card__image" />
+          <div className="article-card__body">
+            {post && <CategoryBadge category={getArticleMeta(post)?.category} />}
+            <Heading className="card-title">{title}</Heading>
+            <p className="card-text article-byline">{post ? meta : <span>{meta}</span>}</p>
           </div>
-        </NavLink>
+        </Link>
       </div>
     </div>
   );
